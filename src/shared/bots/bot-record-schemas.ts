@@ -10,6 +10,7 @@ import { BotTidyUpSchema } from './bot-tidy-up'
 import { BotOfferAnswerSchema } from './bot-offer-answers'
 import { BotCancelledWaitSchema } from './bot-cancelled-waits'
 import { BotAvatarColorSchema } from './bot-avatar-color'
+import { BotNomiConfigSchema } from './bot-nomi-config'
 import { BotStoredOutfitSchema } from './bot-avatar-outfit'
 import {
   BotSharePeopleFields,
@@ -167,6 +168,8 @@ export const BotSchema = lazyZodSchema(() =>
     /** What the mascot wears; absent or null, nothing. Kept as stored: one this version doesn't know draws
      *  as none (wornBotOutfit) but survives a save, for the version that added it. */
     avatarOutfit: BotStoredOutfitSchema.nullable().optional().catch(undefined),
+    /** Optional NOMI Canvas avatar configuration; absent or null uses the standard avatar. */
+    nomiConfig: BotNomiConfigSchema.nullable().optional().catch(undefined),
     /** Mascot replaced by an automatic upload at the current revision. */
     generatedOverMascot: z.string().optional().catch(undefined),
     /** Bumped by every picture, color or outfit write, so a write can require that none landed since it was

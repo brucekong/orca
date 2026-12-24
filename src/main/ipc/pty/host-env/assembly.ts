@@ -19,6 +19,7 @@ import { appendAgentFallbackDirsToChildPath } from '../../../managed-agent-cli/m
 import { resolveTerminalBrowserCommand } from './terminal-browser-command'
 import { getManagedWslCliDir, getWslCliCommandName } from '../../../cli/wsl/wsl-managed-cli'
 import { stripLegacyTerminalShimEnv } from '../../../pty/shell-startup/legacy-terminal-shim-dir'
+import { stripInheritedPackageManagerEnv } from '../../../pty/shell-startup/parent-package-manager-env'
 import { mergePersistedWindowsPath } from '../../../pty/environment/windows-environment-path'
 import { resolveCodexShellLaunchPreflightCommand } from '../../../pty/shell-startup/codex-shell-launch-preflight'
 import { scheduleCodexHookReconcile } from '../../../codex/hooks/reconciliation/codex-hook-reconcile'
@@ -329,6 +330,7 @@ export function buildPtyHostEnv(
 
   // Scrub after prepends: sparse daemon env may make them reread unsanitized ambient PATH.
   stripLegacyTerminalShimEnv(baseEnv, process.platform)
+  stripInheritedPackageManagerEnv(baseEnv, process.platform)
 
   if (!opts.isWsl) {
     ensureOpenCodeStartupPromptForLaunch(baseEnv)

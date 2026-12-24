@@ -204,6 +204,7 @@ export function ImportBotDialog({
           avatar: picture.avatar,
           avatarColor: picture.avatarColor,
           avatarOutfit: picture.avatarOutfit,
+          ...(picture.nomiConfig ? { nomiConfig: picture.nomiConfig } : {}),
           importFrom
         }).then(picture.saveUpload)
       )

@@ -28,6 +28,9 @@ export type KeptPicture = {
 export type PictureKey = string
 
 export function choiceKey(choice: BotPictureValue, kept: KeptPicture | null): PictureKey {
+  if (choice.kind === 'nomi') {
+    return 'nomi'
+  }
   return choice.kind === 'mascot'
     ? mascotAvatar(PICKABLE_BOT_MASCOT_IDS[choice.index] ?? PICKABLE_BOT_MASCOT_IDS[0])
     : `custom:${kept?.id ?? -1}`
@@ -39,7 +42,10 @@ function pickableIndex(avatar: string | null): number {
   return parsed?.kind === 'mascot' ? PICKABLE_BOT_MASCOT_IDS.indexOf(parsed.id) : -1
 }
 
-export function savedChoice(avatar: string | null): BotPictureValue {
+export function savedChoice(avatar: string | null, hasNomi = false): BotPictureValue {
+  if (hasNomi) {
+    return { kind: 'nomi' }
+  }
   const index = pickableIndex(avatar)
   return index >= 0 ? { kind: 'mascot', index } : { kind: 'custom' }
 }

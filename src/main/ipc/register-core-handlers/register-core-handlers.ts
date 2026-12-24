@@ -43,6 +43,7 @@ import {
 import { registerLazyWorkspacePortHandlers } from '../ports/lazy-workspace-ports-handlers'
 import { registerLazyAutomationHandlers } from '../lazy-automations-handlers'
 import { registerLazyKeybindingHandlers } from '../lazy-keybindings-handlers'
+import { registerQuickAskHandlers } from '../quick-ask/quick-ask-ipc'
 import { registerTelemetryHandlers } from '../telemetry'
 import { registerLazyPluginHandlers } from '../plugins/lazy-plugins-ipc'
 import { registerUIHandlers } from '../ui'
@@ -278,6 +279,7 @@ export async function registerCoreHandlers(
     })
     registerUpdaterHandlers()
     registerLazySpeechHandlers(store, commitMessageAgentEnv)
+    registerQuickAskHandlers(store, runtime)
     void hostsReady.catch((error: unknown) =>
       console.warn('[startup] Host initialization failed:', error)
     )

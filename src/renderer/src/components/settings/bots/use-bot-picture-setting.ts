@@ -1,6 +1,7 @@
 // The bot settings picture: a step shows at once; one save at a time follows the latest choice.
 import { useEffect, useRef, useState } from 'react'
 import type { BotPictureCustom, BotPictureValue } from '@/components/bots/BotPicturePicker'
+import { resolveBotNomiConfig } from '@/components/bots/BotAvatar'
 import { useBotAvatarLook } from '@/components/bots/bot-avatar-image'
 import { botFallback } from '../../../../../shared/bots/bot-avatar-fallback'
 import { useTranslate } from '@/i18n/use-translate'
@@ -14,6 +15,7 @@ import {
 import { isUploadAvatar, parseBotAvatar } from '../../../../../shared/bot-avatar'
 import { withSlackIconPublish } from '../../bots/use-bot-slack-icons'
 import type { Bot } from '../../../../../shared/bot-types'
+import type { BotNomiConfig } from '../../../../../shared/bots/bot-nomi-config'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import type { BotAvatarOutfit } from '../../../../../shared/bots/bot-avatar-outfit'
 import { useBotPictureLook } from './use-bot-picture-look'
@@ -47,6 +49,9 @@ export function useBotPictureSetting(
   /** What the mascot wears shown; null is nothing. */
   outfit: BotAvatarOutfit | null
   pickOutfit: (outfit: BotAvatarOutfit | null) => void
+  /** NOMI Canvas config shown; null is standard avatar. */
+  nomiConfig: BotNomiConfig | null
+  pickNomi: (config: BotNomiConfig | null) => void
   /** A picture starts being taken in (a paste, drop or file): a choice from now. The returned call
    *  runs once it is read, whichever way. */
   beginIntake: () => () => void
@@ -55,7 +60,9 @@ export function useBotPictureSetting(
   const update = withSlackIconPublish(save, bot.hostId)
   const t = useTranslate()
   const [kept, setKeptState] = useState(() => keptFrom(bot.avatar, 0, -1))
-  const [shown, setShown] = useState(() => savedChoice(bot.avatar))
+  const [shown, setShown] = useState(() =>
+    savedChoice(bot.avatar, resolveBotNomiConfig(bot) !== null)
+  )
   const keptLook = useBotAvatarLook({
     id: bot.id,
     hostId: bot.hostId,
@@ -249,16 +256,19 @@ export function useBotPictureSetting(
 
   // A picture set elsewhere (the CLI, another window, a generated picture) is adopted while nothing is
   // pending here.
-  const adopt = (avatar: string | null): void => {
+  const adopt = (avatar: string | null, nomiConfig?: BotNomiConfig | null): void => {
     if (live.saving || live.timer || live.desired !== live.saved || live.waits > 0) {
       return
     }
+    const hasNomi =
+      nomiConfig !== undefined ? Boolean(nomiConfig) : resolveBotNomiConfig(bot) !== null
     const savedAvatar = live.savedChoice.kind === 'mascot' ? live.saved : live.kept?.avatar
-    if (avatar === savedAvatar) {
+    const wasNomi = live.savedChoice.kind === 'nomi'
+    if (avatar === savedAvatar && hasNomi === wasNomi) {
       return
     }
     nextChoice()
-    const choice = savedChoice(avatar)
+    const choice = savedChoice(avatar, hasNomi)
     if (choice.kind === 'custom') {
       const id = live.nextKeptId
       live.nextKeptId += 1
@@ -273,13 +283,13 @@ export function useBotPictureSetting(
   const reconcile = (): void => {
     const current = readHostBots(bot.hostId).find((entry) => entry.id === bot.id)
     if (current) {
-      adopt(current.avatar)
+      adopt(current.avatar, resolveBotNomiConfig(current))
     }
   }
   useEffect(() => {
-    adopt(bot.avatar)
+    adopt(bot.avatar, resolveBotNomiConfig(bot))
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the loop state is read through its ref
-  }, [bot.avatar])
+  }, [bot.avatar, bot.nomiConfig])
   // Unmounting leaves the op open: the save on close is still in flight, and ends it as it settles.
 
   // A retired mascot kept as the bot's own picture is still drawn and dressed as that mascot.
@@ -306,6 +316,8 @@ export function useBotPictureSetting(
     pickColor: look.pickColor,
     outfit: look.outfit,
     pickOutfit: look.pickOutfit,
+    nomiConfig: look.nomiConfig,
+    pickNomi: look.pickNomi,
     beginIntake: () => {
       noteBotPictureChoice(key)
       return beginBotPictureOp(key).end

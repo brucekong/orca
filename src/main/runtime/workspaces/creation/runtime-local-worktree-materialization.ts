@@ -17,7 +17,10 @@ import {
   createWorktreeLinkedPaths,
   createWorktreeSharedPaths
 } from '../../../ipc/worktrees/linked-paths/worktree-symlinks'
-import { resolveWorktreeSharedDirectories } from '../../../git/worktrees/content-paths/worktree-shared-directories'
+import {
+  omitIncludedDefaultSharedDirectories,
+  resolveWorktreeSharedDirectories
+} from '../../../git/worktrees/content-paths/worktree-shared-directories'
 import type { RuntimeManagedWorktreeCreateArgs } from './runtime-managed-worktree-create-types'
 import type { RemoteTrackingBase } from '../../repositories/runtime-remote-fetch-controller'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
@@ -251,17 +254,27 @@ export async function materializeWorktreeContentPaths(
   }
   // These discoveries are read-only; overlap them, but keep the shared-path
   // mutation ahead of include copies below.
-  const [sharedDirectories, worktreeIncludePaths] = await Promise.all([
+  const [resolvedSharedDirectories, worktreeIncludePaths] = await Promise.all([
     timing.time('resolve_shared_directories', () =>
-      resolveWorktreeSharedDirectories(repo.path, localWorktreeGitOptions)
+      resolveWorktreeSharedDirectories(repo.path, {
+        ...localWorktreeGitOptions,
+        symlinkPaths: repo.symlinkPaths
+      })
     ),
     timing.time('resolve_worktreeinclude', () =>
       resolveWorktreeIncludePaths(repo.path, localWorktreeGitOptions)
     )
   ])
+  const sharedDirectories = await omitIncludedDefaultSharedDirectories(
+    repo.path,
+    resolvedSharedDirectories,
+    worktreeIncludePaths
+  )
   if (sharedDirectories.length > 0) {
     await timing.time('create_shared_directories', () =>
-      createWorktreeSharedPaths(repo.path, worktreePath, sharedDirectories)
+      createWorktreeSharedPaths(repo.path, worktreePath, sharedDirectories, {
+        gitOptions: localWorktreeGitOptions
+      })
     )
   }
   if (worktreeIncludePaths.length === 0) {

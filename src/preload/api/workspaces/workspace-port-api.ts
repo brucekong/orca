@@ -4,6 +4,8 @@ import type {
 } from '../../../shared/workspace/ports/localhost-worktree-labels'
 import type {
   WorkspacePortAdvertisedUrlChangedEvent,
+  WorkspacePortFindFreeRequest,
+  WorkspacePortFindFreeResult,
   WorkspacePortKillRequest,
   WorkspacePortKillResult,
   WorkspacePortPageProbeRequest,
@@ -16,6 +18,7 @@ export type WorkspacePortsApi = {
   scan: (args: WorkspacePortScanRequest) => Promise<WorkspacePortScanResult>
   kill: (args: WorkspacePortKillRequest) => Promise<WorkspacePortKillResult>
   probePage: (args: WorkspacePortPageProbeRequest) => Promise<WorkspacePortPageProbeResult>
+  findFreePort: (args?: WorkspacePortFindFreeRequest) => Promise<WorkspacePortFindFreeResult>
   onAdvertisedUrlChanged: (
     callback: (event: WorkspacePortAdvertisedUrlChangedEvent) => void
   ) => () => void

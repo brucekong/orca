@@ -4,8 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { useAppStoreFields } from '@/store/use-app-store-keys'
-import { handPendingRevealToBots } from '@/components/sidebar/worktree-list/navigation/pending-reveal-inputs'
+import { useHandPendingRevealToBots } from '@/components/sidebar/worktree-list/navigation/bots-pending-reveal'
+import { useIsPanelSidebarSpaceActive } from '@/components/sidebar/spaces/sidebar-space-panel-context'
 import {
   SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT,
   type ScrollToCurrentWorkspaceRevealRequestDetail
@@ -55,6 +55,7 @@ export function useBotsSidebarReveal(
   /** Runs as a request starts: a search hiding the list ends, so the revealed row shows. */
   beforeReveal: () => void
 ): BotsRevealContextValue {
+  const isActiveSpacePanel = useIsPanelSidebarSpaceActive()
   const [request, setRequest] = useState<BotsRevealRequest | null>(null)
   const live = useRef<LiveRequest | null>(null)
   const glow = useRef<BotsRevealGlow | null>(null)
@@ -203,11 +204,12 @@ export function useBotsSidebarReveal(
 
   // oxlint-disable-next-line react-doctor/effect-needs-cleanup -- stop(live.current) clears entry.timers on unmount and before each new request.
   useEffect(() => {
+    if (!isActiveSpacePanel) {
+      return
+    }
     const onRequest = (event: Event): void => {
-      const detail =
-        event instanceof CustomEvent
-          ? (event.detail as ScrollToCurrentWorkspaceRevealRequestDetail | undefined)
-          : undefined
+      const detail = (event as CustomEvent<ScrollToCurrentWorkspaceRevealRequestDetail | undefined>)
+        .detail
       if (detail?.target?.type === 'sidebar-row') {
         return
       }
@@ -218,8 +220,11 @@ export function useBotsSidebarReveal(
       }
       beforeRevealRef.current()
       const store = useAppStore.getState()
-      const preserveFolds = keyboardBot ? store.collapsedGroups : undefined
-      const plan = planBotsRevealTarget(target, entriesRef.current, preserveFolds)
+      const plan = planBotsRevealTarget(
+        target,
+        entriesRef.current,
+        keyboardBot ? store.collapsedGroups : undefined
+      )
       for (const key of plan.toUnfold) {
         if (store.collapsedGroups.has(key)) {
           store.toggleCollapsedGroup(key)
@@ -258,21 +263,11 @@ export function useBotsSidebarReveal(
       setRequest(next)
     }
     window.addEventListener(SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT, onRequest)
-    return () => {
+    return () =>
       window.removeEventListener(SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT, onRequest)
-    }
-  }, [attempt, finish, stop])
+  }, [attempt, finish, isActiveSpacePanel, stop])
 
-  const pending = useAppStoreFields(['activeView', 'pendingRevealWorktree'], (state) =>
-    state.activeView === 'terminal' ? state.pendingRevealWorktree : null
-  )
-  useEffect(() => {
-    if (!pending || pending.rowKey) {
-      return
-    }
-    const frame = window.requestAnimationFrame(() => handPendingRevealToBots(pending))
-    return () => window.cancelAnimationFrame(frame)
-  }, [pending, entries, homeWorkers])
+  useHandPendingRevealToBots(isActiveSpacePanel, entries, homeWorkers)
 
   // Rows mount as folds open and reads land: look again on each change to the list.
   useEffect(() => {

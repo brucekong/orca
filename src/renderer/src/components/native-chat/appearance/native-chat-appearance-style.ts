@@ -147,11 +147,11 @@ export function selectNativeChatAppearanceSettings(
   }
 }
 
-/** Body text mix: 88% at 100; 50 and 150 keep their earlier ends. */
+/** Body text mix: 88% in light and 100% in dark at 100; 50 and 150 keep their earlier low ends. */
 export function nativeChatContrastMix(contrast: number, light: boolean): number {
-  const value = Number.isFinite(contrast) ? Math.min(150, Math.max(50, contrast)) : 100
-  const lowest = light ? 64 : 56
-  return value < 100 ? 88 - ((100 - value) * (88 - lowest)) / 50 : 88 + ((value - 100) * 12) / 50
+  const v = Number.isFinite(contrast) ? Math.min(150, Math.max(50, contrast)) : 100
+  const low = (light ? 88 : 100) - ((100 - v) * (light ? 24 : 44)) / 50
+  return v < 100 ? low : light ? 88 + ((v - 100) * 12) / 50 : 100
 }
 
 /** Chat surfaces in the terminal's colors; the app theme already paints them under Match Terminal. */

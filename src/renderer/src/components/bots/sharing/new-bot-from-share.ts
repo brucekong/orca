@@ -132,7 +132,8 @@ export async function createNewBotFromShare(
       : {
           avatar: picture.avatar,
           avatarColor: picture.avatarColor,
-          avatarOutfit: picture.avatarOutfit
+          avatarOutfit: picture.avatarOutfit,
+          ...(picture.nomiConfig ? { nomiConfig: picture.nomiConfig } : {})
         })
   })
   return !bot || keepsShared ? bot : picture.saveUpload(bot)

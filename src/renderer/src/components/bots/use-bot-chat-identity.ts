@@ -2,6 +2,8 @@ import { useMemo } from 'react'
 import { isListedBotHost } from '@/lib/bot-hosts'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import type { BotNomiConfig } from '../../../../shared/bots/bot-nomi-config'
+import { resolveBotNomiConfig } from './BotAvatar'
 import { useBotAvatarLook } from './bot-avatar-image'
 import type { BotOutfitArt } from './bot-mascot-look'
 import { botFallback } from '../../../../shared/bots/bot-avatar-fallback'
@@ -15,11 +17,13 @@ import { botOwnsChatSession } from '../../../../shared/bots/bot-chat-identity'
 import { selectFolderWorkspaceOnHost } from '../../store/folder-workspaces/folder-workspace-record-index'
 
 export type BotChatIdentity = {
+  id?: string
   showName?: boolean
   name: string
   src: string | null
   /** The outfit's art, drawn over `src`. */
   outfit?: BotOutfitArt | null
+  nomiConfig?: BotNomiConfig | null
   fallback: string
 }
 
@@ -63,11 +67,18 @@ export function useBotChatOwner(
   const { src, outfit } = useBotAvatarLook(turnBot ?? NO_BOT_AVATAR)
   // Keyed on what it shows, not the Bot object: a re-read bot is a new object, and a new identity here
   // would re-render every mounted row of the chat.
+  const id = turnBot?.id
   const name = turnBot?.name ?? null
   const fallback = turnBot ? botFallback(turnBot) : null
+  const nomiConfig = turnBot ? resolveBotNomiConfig(turnBot) : null
+  const nomiConfigKey = nomiConfig ? JSON.stringify(nomiConfig) : null
   const identity = useMemo<BotChatIdentity | null>(
-    () => (name !== null && fallback !== null ? { name, src, outfit, fallback } : null),
-    [name, src, outfit, fallback]
+    () =>
+      name !== null && fallback !== null
+        ? { id, name, src, outfit, nomiConfig, fallback }
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by nomiConfigKey to avoid re-renders on bot object re-reads
+    [id, name, src, outfit, nomiConfigKey, fallback]
   )
   return { ownerWorktreeId, turnBot: identity, bot: turnBot }
 }

@@ -3,6 +3,8 @@ import type { Store } from '../../persistence/loading-store/store'
 import { advertisedUrlWatcher, type AdvertisedUrlWatcher } from '../../ports/advertised-url-watcher'
 import type {
   WorkspacePortAdvertisedUrlChangedEvent,
+  WorkspacePortFindFreeRequest,
+  WorkspacePortFindFreeResult,
   WorkspacePortKillRequest,
   WorkspacePortKillResult,
   WorkspacePortPageProbeRequest,
@@ -10,6 +12,7 @@ import type {
   WorkspacePortScanRequest,
   WorkspacePortScanResult
 } from '../../../shared/workspace/ports/workspace-ports'
+import { findFreeTcpPort } from '../../ports/free-port-probe'
 import {
   getCachedStoreWorkspacePortProbes,
   hasStoreWorkspacePortProbe,
@@ -92,6 +95,15 @@ export function registerWorkspacePortIpcHandlers(
       return args ? probeWorkspacePortPage(args) : { kind: 'not-page' }
     }
   )
+
+  ipc.handle(
+    'workspacePorts:findFreePort',
+    async (_event, rawArgs?: unknown): Promise<WorkspacePortFindFreeResult> => {
+      const args = parseFindFreePortRequest(rawArgs)
+      const port = await findFreeTcpPort(args)
+      return { port }
+    }
+  )
 }
 
 export function registerWorkspacePortHandlers(
@@ -112,6 +124,7 @@ export function registerWorkspacePortHandlers(
   ipcMain.removeHandler('workspacePorts:scan')
   ipcMain.removeHandler('workspacePorts:kill')
   ipcMain.removeHandler('workspacePorts:probePage')
+  ipcMain.removeHandler('workspacePorts:findFreePort')
   registerWorkspacePortIpcHandlers(store)
 }
 
@@ -171,4 +184,24 @@ function parseProbePageRequest(value: unknown): WorkspacePortPageProbeRequest | 
   }
   const protocol = 'protocol' in value && value.protocol === 'https' ? 'https' : 'http'
   return { host, port, protocol }
+}
+
+function parseFindFreePortRequest(value: unknown): WorkspacePortFindFreeRequest {
+  if (!value || typeof value !== 'object') {
+    return {}
+  }
+  const args = value as { basePort?: unknown; excludePorts?: unknown }
+  const basePort =
+    typeof args.basePort === 'number' && Number.isSafeInteger(args.basePort)
+      ? args.basePort
+      : undefined
+  const excludePorts = Array.isArray(args.excludePorts)
+    ? args.excludePorts.filter(
+        (port): port is number => typeof port === 'number' && Number.isSafeInteger(port)
+      )
+    : undefined
+  return {
+    ...(basePort !== undefined ? { basePort } : {}),
+    ...(excludePorts !== undefined ? { excludePorts } : {})
+  }
 }

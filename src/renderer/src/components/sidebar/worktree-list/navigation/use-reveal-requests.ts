@@ -18,6 +18,7 @@ import { hasRenderedSidebarRowKey } from '../listing/rendered-row-keys'
 import { getKnownSidebarWorktreeById } from './folder-reveal'
 import { readSidebarRevealTarget } from '../../sidebar-reveal-target-state'
 import { readBotHiddenWorktreeIdentities } from '@/components/bots/use-bot-listed-worktree-identities'
+import { useIsPanelSidebarSpaceActive } from '@/components/sidebar/spaces/sidebar-space-panel-context'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { runWithFinally } from '@/lib/run-with-finally'
 
@@ -55,6 +56,7 @@ export function useSidebarRevealRequests(args: {
   hasFilters: boolean
   revealWorkspaceFilters: (worktree: Worktree) => void
 }): void {
+  const isActiveSpacePanel = useIsPanelSidebarSpaceActive()
   const {
     groupBy,
     sectionRows,
@@ -222,6 +224,9 @@ export function useSidebarRevealRequests(args: {
   )
 
   useEffect(() => {
+    if (!isActiveSpacePanel) {
+      return
+    }
     window.addEventListener(
       SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT,
       handleRevealCurrentWorkspaceRequest
@@ -232,5 +237,5 @@ export function useSidebarRevealRequests(args: {
         handleRevealCurrentWorkspaceRequest
       )
     }
-  }, [handleRevealCurrentWorkspaceRequest])
+  }, [handleRevealCurrentWorkspaceRequest, isActiveSpacePanel])
 }

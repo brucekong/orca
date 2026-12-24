@@ -66,7 +66,11 @@ function showRoomTab(workspace: string, tabId: string, executionHostId?: Executi
 }
 
 /** Restores the group's last local thread when returning, or opens the requested room. */
-export async function openBotGroup(group: BotGroup, threadId?: string): Promise<string | null> {
+export async function openBotGroup(
+  group: BotGroup,
+  threadId?: string,
+  options?: { current?: () => boolean; recordHistory?: boolean }
+): Promise<string | null> {
   cancelPendingBotThreadOpen()
   cancelPendingChatOpen()
   const state = useAppStore.getState()
@@ -83,6 +87,9 @@ export async function openBotGroup(group: BotGroup, threadId?: string): Promise<
   const current =
     front && frontThreadId
       ? () => {
+          if (options?.current?.() === false) {
+            return false
+          }
           const tab = selectActiveTabForWorktree(useAppStore.getState(), workspace)
           return (
             tab?.id === front.id &&
@@ -91,12 +98,15 @@ export async function openBotGroup(group: BotGroup, threadId?: string): Promise<
             !roomTabIsElsewhere(group, tab.id)
           )
         }
-      : undefined
+      : options?.current
   const opened = await openBotGroupRoom(
     group,
     roomId,
     botGroupRoomLabel(group, roomId === group.id ? undefined : roomId),
-    current
+    current,
+    undefined,
+    'submitted',
+    options?.recordHistory
   )
   return opened ? roomId : null
 }
@@ -133,7 +143,8 @@ export async function openBotGroupRoom(
   label: string,
   current?: () => boolean,
   signal?: AbortSignal,
-  completion: 'submitted' | 'shown' = 'submitted'
+  completion: 'submitted' | 'shown' = 'submitted',
+  recordHistory?: boolean
 ): Promise<boolean> {
   try {
     await waitForPromiseWithSignal(
@@ -153,7 +164,8 @@ export async function openBotGroupRoom(
   // Group homes are not sidebar rows, so there is nothing to reveal.
   const outcome = activateAndRevealFolderWorkspaceWithOutcome(group.folderWorkspaceId, {
     executionHostId: group.hostId,
-    revealInSidebar: false
+    revealInSidebar: false,
+    ...(recordHistory !== undefined ? { recordHistory } : {})
   })
   if ('refused' in outcome) {
     throw new BotGroupRoomUnavailableError(

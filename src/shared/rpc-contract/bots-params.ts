@@ -220,6 +220,7 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     permissionMode,
     launch,
     projectId,
+    nomiConfig,
     removeMember,
     removeMembers,
     addMembers,
@@ -232,6 +233,9 @@ export function applyBotUpdates(bot: Bot, updates: BotHostUpdates): Bot {
     ...rest
   } = updates
   const next: Bot = { ...bot, ...rest }
+  if (nomiConfig !== undefined) {
+    next.nomiConfig = nomiConfig
+  }
   if (projectId === null) {
     delete next.projectId
   } else if (projectId !== undefined) {

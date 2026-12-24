@@ -29,6 +29,8 @@ export type WorkspaceRevealOptions = WorktreeActivationSurfaceSelection & {
   clearSidebarFilters?: boolean
   /** Main already routed this activation to the owning window; skip renderer ownership re-routing (F7). */
   fromOwnerRouting?: boolean
+  /** False when restoring a Space's focus so Space switching does not pollute Back/Forward history. */
+  recordHistory?: boolean
 }
 
 export type FolderWorkspaceActivationOptions = Omit<

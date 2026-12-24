@@ -1,8 +1,13 @@
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
-import { hasMultipleVisibleProjects } from '../../../../../../shared/project/catalog/hidden-projects'
+import {
+  hasMultipleVisibleProjects,
+  isRepoHidden
+} from '../../../../../../shared/project/catalog/hidden-projects'
 import { getProjectGroupingSettings } from '../../../../../../shared/project/grouping/project-grouping-settings'
 import React, { useCallback, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
+import { useSpaceFilteredFilterState } from '../../spaces/sidebar-space-panel-context'
+import { renderWorktreeSpaceEmptyState } from '../../spaces/SidebarSpacesBar'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { selectSidebarChildrenByParentIdentity } from '@/store/slices/worktrees/metadata/cross-store-lineage-parents'
@@ -158,8 +163,14 @@ const WorktreeList = React.memo(function WorktreeList({
 
   const agentSendTargetWorktreeId = useAgentSendTargetWorktreeId()
   const projectWindowScope = useCurrentWindowProjectScope()
-  const { filterState, hasFilters, clearFilters, revealWorkspaceFilters } =
-    useSidebarWorktreeFilters()
+  const {
+    filterState: rawFilterState,
+    hasFilters,
+    clearFilters,
+    revealWorkspaceFilters
+  } = useSidebarWorktreeFilters()
+  const isMainScoped = projectWindowScope?.kind !== 'project' && projectWindowScope?.kind !== 'tab'
+  const { filterState, activeSpace } = useSpaceFilteredFilterState(rawFilterState, isMainScoped)
   const { visibleWorktrees, visibleScope, externalWorktreeCards, rowModel } = useSidebarListModel({
     filterState,
     sortBy,
@@ -264,11 +275,18 @@ const WorktreeList = React.memo(function WorktreeList({
   const viewportContentRef = useWorktreeViewportPending(showEmptyState, onViewportPendingChange)
   if (showEmptyState) {
     return (
-      <SidebarWorktreeListEmptyState
-        hasFilters={hasFilters}
-        onClearFilters={clearFilters}
-        projectWindowScope={projectWindowScope}
-      />
+      renderWorktreeSpaceEmptyState({
+        isMainScoped,
+        hasFilters,
+        activeSpace,
+        hasVisibleRepos: repos.some((r) => !isRepoHidden(r))
+      }) ?? (
+        <SidebarWorktreeListEmptyState
+          hasFilters={hasFilters}
+          onClearFilters={clearFilters}
+          projectWindowScope={projectWindowScope}
+        />
+      )
     )
   }
 

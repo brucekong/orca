@@ -1,4 +1,4 @@
-import { symlink, mkdir, stat, lstat, unlink, realpath } from 'node:fs/promises'
+import { symlink, mkdir, stat, lstat, realpath } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import {
   canCloneWithApfs,
@@ -16,6 +16,8 @@ import {
   type WorktreeCopyBudget
 } from './worktree-include-copy-budget'
 import { getSafeRelativePath } from '../../../git/worktrees/content-paths/worktree-symlink-detection'
+import type { GitRuntimeOptions } from '../../../git/command-runner/git-runtime-options'
+import { ensureGitInfoExcludeEntry } from '../../../git/source-control/ignores/git-info-exclude'
 import { copyPath } from '../../../../shared/copy-path'
 
 type WorktreeLinkedPathOptions = {
@@ -23,6 +25,7 @@ type WorktreeLinkedPathOptions = {
   cloneWorktreePath?: (source: string, target: string, sourceIsDirectory: boolean) => Promise<void>
   apfsCloneDeps?: ApfsCloneDeps
   copyBudget?: WorktreeCopyBudget
+  gitOptions?: GitRuntimeOptions
 }
 
 // link prefers APFS clone then symlink; copy requires independent content; share always links so one install serves all worktrees.
@@ -249,6 +252,9 @@ async function materializeWorktreePaths(
         () => bytesAreCopied || copyBudget.chargeBytes(measuredBytes),
         worktreePath
       )
+      if (mode === 'share' && safePath.rel === 'node_modules') {
+        await ensureGitInfoExcludeEntry(worktreePath, 'node_modules', options.gitOptions)
+      }
     } catch (error) {
       if (error instanceof WorktreeCopyBudgetFallbackError) {
         // Failed directory clones can leave reserved contents; file clone publication leaves no partial target.
@@ -307,38 +313,4 @@ export async function createWorktreeSymlinks(
   await createWorktreeLinkedPaths(primaryPath, worktreePath, paths, { platform: 'linux' })
 }
 
-export async function removeWorktreeLinkedPaths(
-  worktreePath: string,
-  paths: readonly string[]
-): Promise<void> {
-  for (const rawPath of paths) {
-    const safePath = getSafeRelativePath(rawPath)
-    if (!safePath.safe) {
-      continue
-    }
-    const target = resolve(worktreePath, safePath.rel)
-    try {
-      const s = await lstat(target)
-      if (s.isSymbolicLink()) {
-        await unlink(target)
-      }
-    } catch (error) {
-      if ((error as { code?: unknown })?.code !== 'ENOENT') {
-        console.error(`[worktree-symlinks] Failed to remove "${safePath.rel}" (${target}):`, error)
-      }
-    }
-  }
-}
-
-/** Unlink configured symlinks before Git removal so shared paths do not look untracked.
- *
- *  Safety: only removes entries that are actually symbolic links. A regular
- *  file or directory at the same path is left alone — we never want to clobber
- *  something the user created that happens to share a name with a configured
- *  entry. Missing entries (ENOENT) are silently ignored. */
-export async function removeWorktreeSymlinks(
-  worktreePath: string,
-  paths: readonly string[]
-): Promise<void> {
-  await removeWorktreeLinkedPaths(worktreePath, paths)
-}
+export { removeWorktreeLinkedPaths, removeWorktreeSymlinks } from './worktree-symlinks-removal'

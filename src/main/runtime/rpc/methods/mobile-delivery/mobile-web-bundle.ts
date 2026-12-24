@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import {
   MOBILE_WEB_BUNDLE_BROTLI_RANGE_METHOD,
   MOBILE_WEB_BUNDLE_CHUNK_BYTES,
+  MOBILE_WEB_BUNDLE_RANGE_BYTES,
   MOBILE_WEB_BUNDLE_CHUNK_METHOD,
   MOBILE_WEB_BUNDLE_MANIFEST_METHOD,
   MOBILE_WEB_BUNDLE_RANGE_METHOD,
@@ -215,8 +216,7 @@ export const MOBILE_WEB_BUNDLE_METHODS = [
     handler: async (): Promise<MobileWebBundleManifestResult> => ({
       manifest: (await requireBundle()).manifest,
       chunkBytes: MOBILE_WEB_BUNDLE_CHUNK_BYTES,
-      // Complete replies must arrive within the phone's stall budget even on slow relays.
-      rangeBytes: MOBILE_WEB_BUNDLE_CHUNK_BYTES
+      rangeBytes: MOBILE_WEB_BUNDLE_RANGE_BYTES
     })
   }),
   defineMethod({
@@ -233,7 +233,7 @@ export const MOBILE_WEB_BUNDLE_METHODS = [
     share: 'not-shared',
     params: MobileWebBundleRangeParamsSchema,
     handler: (params, ctx): Promise<MobileWebBundleRangeResult> =>
-      readVerifiedWindow(ctx, params, MOBILE_WEB_BUNDLE_CHUNK_BYTES, async (window) => {
+      readVerifiedWindow(ctx, params, MOBILE_WEB_BUNDLE_RANGE_BYTES, async (window) => {
         const encoded = await encodeMobileWebBundleRange(window.data)
         return {
           ...window.header,
@@ -249,7 +249,7 @@ export const MOBILE_WEB_BUNDLE_METHODS = [
     params: MobileWebBundleRangeParamsSchema,
     handler: (params, ctx): Promise<MobileWebBundleBrotliRangeResult> =>
       // The raw asset's hash still gates every window of its copy.
-      readVerifiedWindow(ctx, params, MOBILE_WEB_BUNDLE_CHUNK_BYTES, rawWindowReply, brotliCopyOf)
+      readVerifiedWindow(ctx, params, MOBILE_WEB_BUNDLE_RANGE_BYTES, rawWindowReply, brotliCopyOf)
   }),
   defineMethod({
     name: MOBILE_WEB_BUNDLE_LOCALE_CATALOG_METHOD,

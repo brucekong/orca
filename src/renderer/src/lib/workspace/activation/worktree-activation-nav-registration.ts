@@ -1,3 +1,4 @@
+import { syncSidebarSpaceToActiveTarget } from '@/components/sidebar/spaces/sidebar-spaces-store'
 import {
   setWorktreeNavActivator,
   setWorktreeNavViewActivator
@@ -12,6 +13,12 @@ export function registerWorktreeActivation(
   activateView: ViewActivateFn
 ): void {
   // Why: back/forward is the user reopening a workspace they chose, like a sidebar click.
-  setWorktreeNavActivator((worktreeId) => activate(worktreeId, { navigationIntent: 'user-open' }))
+  setWorktreeNavActivator((worktreeId) => {
+    const result = activate(worktreeId, { navigationIntent: 'user-open' })
+    if (result !== false) {
+      syncSidebarSpaceToActiveTarget()
+    }
+    return result
+  })
   setWorktreeNavViewActivator(activateView)
 }

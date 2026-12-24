@@ -20,6 +20,11 @@
 /* Message prose (paragraphs, lists, quotes) follows Line height without stretching UI chrome. */
 .native-chat-appearance .native-chat-markdown.text-sm {
   line-height: var(--chat-prose-line-height, var(--chat-line-height, calc(1.25 / 0.875)));
+  font-weight: 450;
+}
+
+.native-chat-appearance :is(.native-chat-markdown code, .native-chat-markdown pre) {
+  font-weight: 400;
 }
 
 .native-chat-markdown pre {

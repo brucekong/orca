@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { getIndexedWorktreesById } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import type { PendingSidebarWorktreeReveal } from '@/store/slices/ui/ui-slice-contract-core'
@@ -75,4 +75,21 @@ export function handPendingRevealToBots(request: PendingSidebarWorktreeReveal): 
     requestScrollToCurrentWorkspaceReveal({ highlight: request.highlight === true })
     appStoreActions.clearPendingRevealWorktreeId(request)
   }
+}
+
+export function useHandPendingRevealToBots(
+  isActiveSpacePanel: boolean,
+  entries: readonly unknown[],
+  homeWorkers: readonly unknown[]
+): void {
+  const pending = useAppStoreFields(['activeView', 'pendingRevealWorktree'], (state) =>
+    isActiveSpacePanel && state.activeView === 'terminal' ? state.pendingRevealWorktree : null
+  )
+  useEffect(() => {
+    if (!pending || pending.rowKey) {
+      return
+    }
+    const frame = window.requestAnimationFrame(() => handPendingRevealToBots(pending))
+    return () => window.cancelAnimationFrame(frame)
+  }, [pending, entries, homeWorkers])
 }

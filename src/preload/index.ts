@@ -51,6 +51,7 @@ import { backgroundWorkerApi } from './api/diagnostics/background-worker-bridge'
 import { notificationsApi } from './api/notifications/notifications-bridge'
 import { onboardingApi } from './api/onboarding/onboarding-bridge'
 import { dashboardApi } from './api/window-ui/dashboard-bridge'
+import { quickAskApi } from './api/window-ui/quick-ask-bridge'
 import { terminalPreviewApi } from './api/terminal/terminal-preview-bridge'
 import { macosTccPromptsApi } from './api/desktop-permissions/macos-tcc-prompts-bridge'
 import { developerPermissionsApi } from './api/desktop-permissions/developer-permissions-bridge'
@@ -226,7 +227,8 @@ const api = {
   e2e: e2eApi,
   mobile: mobileApi,
   agentStatus: agentStatusApi,
-  speech: speechApi
+  speech: speechApi,
+  quickAsk: quickAskApi
 } satisfies PreloadApi
 
 if (process.contextIsolated) {

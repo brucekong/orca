@@ -124,6 +124,9 @@ export async function initializeBackendOwnedMainProcessReady(
   initializeBrowserClientHostId(profile.profileDirectory)
   const nativeSettings = createDetachedNativeSettingsProjection(app.getPath('home'))
   state.nativeSettings = nativeSettings
+  void import('../window/desktop-integration/app-icon')
+    .then(({ applyAppIcon }) => applyAppIcon(nativeSettings.getSettings().appIcon))
+    .catch(() => {})
   state.initialProxyApplicationReady = applyElectronProxySettings(
     nativeSettings.getSettings()
   ).then(

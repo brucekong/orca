@@ -1,5 +1,6 @@
 import { flushSync } from 'react-dom'
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import type { WorktreeJumpPaletteController } from '../use-worktree-jump-palette-controller'
 
 const ENABLED_ITEM = '[cmdk-item]:not([aria-disabled="true"])'
@@ -10,15 +11,19 @@ export function isPaletteNavigationKey(event: React.KeyboardEvent): boolean {
   return MOVE_KEYS.has(event.key) || (event.ctrlKey && VIM_MOVE_KEYS.has(event.key))
 }
 
-function revealSelection(list: HTMLElement | null, itemId: string): void {
+function revealSelection(
+  list: HTMLElement | null,
+  itemId: string,
+  behavior: ScrollBehavior
+): void {
   if (!list || !itemId) {
     return
   }
   const selected = list.querySelector(`[cmdk-item][data-value="${CSS.escape(itemId)}"]`)
   if (selected && selected === list.querySelector(ENABLED_ITEM)) {
-    list.scrollTop = 0
+    list.scrollTo({ top: 0, behavior })
   } else {
-    selected?.scrollIntoView({ block: 'nearest' })
+    selected?.scrollIntoView({ block: 'nearest', behavior })
   }
 }
 
@@ -44,7 +49,15 @@ export function usePaletteKeyboardSelectionReveal(
 ) {
   const keyboardMoveRef = useRef(false)
   const keyboardRevealRef = useRef<string | null>(null)
+  const lastScrollAtRef = useRef(0)
   const [reassertSelection, setReassertSelection] = useState(false)
+
+  const nextRevealBehavior = (): ScrollBehavior => {
+    const now = performance.now()
+    const isRapidRepeat = now - lastScrollAtRef.current < 75
+    lastScrollAtRef.current = now
+    return isRapidRepeat ? 'instant' : motionSafeScrollBehavior('smooth')
+  }
 
   function cancelKeyboardMove(): void {
     keyboardMoveRef.current = false
@@ -105,7 +118,7 @@ export function usePaletteKeyboardSelectionReveal(
       explicitSelectionRef.current?.itemId === selectedItemId
     previousId.current = selectedItemId
     if (visible && (retained || keyboardTarget === selectedItemId)) {
-      revealSelection(listRef.current, selectedItemId)
+      revealSelection(listRef.current, selectedItemId, nextRevealBehavior())
     }
   }, [listRef, selectedItemId, selectedIndex, explicitSelectionRef, visible])
 
@@ -136,7 +149,7 @@ export function usePaletteKeyboardSelectionReveal(
         queueMicrotask(() => {
           if (keyboardMoveRef.current) {
             keyboardMoveRef.current = false
-            revealSelection(listRef.current, selectedItemId)
+            revealSelection(listRef.current, selectedItemId, nextRevealBehavior())
           }
         })
       }

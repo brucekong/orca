@@ -6,6 +6,7 @@ import { removeAppImageRuntimeEnv } from '../../pty/shell-startup/appimage-termi
 import { removeChromiumDisabledSessionBus } from '../../pty/shell-startup/chromium-session-bus-env'
 import { removeChromiumCrashpadPipeName } from '../../pty/shell-startup/chromium-crashpad-pipe-env'
 import { stripInheritedBuildModeEnv } from '../../pty/shell-startup/build-mode-env'
+import { stripInheritedPackageManagerEnv } from '../../pty/shell-startup/parent-package-manager-env'
 import { stripPiProcessOwnerEnv } from '../../pty/shell-startup/pi-process-owner-env'
 import { removeInheritedNoColor } from '../../pty/shell-startup/terminal-color-env'
 import { stampInheritedTmuxEnv } from '../../pty/shell-startup/inherited-tmux-env'
@@ -59,6 +60,7 @@ export function buildInheritedLocalPtyEnvironment(
   envToDelete: readonly string[] = []
 ): Record<string, string> {
   const inheritedEnv = stripInheritedBuildModeEnv(process.env)
+  stripInheritedPackageManagerEnv(inheritedEnv, process.platform)
   restoreManagedDataAccountEnvironment(inheritedEnv)
   removeChromiumCrashpadPipeName(inheritedEnv)
   const spawnEnv: Record<string, string> = {

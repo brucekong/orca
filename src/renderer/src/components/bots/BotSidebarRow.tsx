@@ -68,6 +68,8 @@ export type BotSidebarRowProps = {
   hoverDetails: (keyboardFocus: boolean) => React.ReactNode
   /** Optional top-of-menu items (e.g. window actions) rendered before Rename. */
   menuHeader?: React.ReactNode
+  /** Notifies when the pointer enters or leaves this row. */
+  onHoverChange?: (hovered: boolean) => void
   /** Rename and Mark Read/Unread lead the menu; these follow. */
   menuItems: React.ReactNode
   menuFooter: React.ReactNode
@@ -136,6 +138,7 @@ export function BotSidebarRow({
   fold = null,
   hoverDetails,
   menuHeader = null,
+  onHoverChange,
   menuItems,
   menuFooter,
   selection
@@ -207,6 +210,8 @@ export function BotSidebarRow({
             setBatchMenuEntries(next.length > 1 ? next : null)
           }}
           onContextMenu={() => setHoverOpen(false)}
+          onPointerEnter={() => onHoverChange?.(true)}
+          onPointerLeave={() => onHoverChange?.(false)}
           // The title is the row's focus stop; its rename input keeps its own keys.
           onKeyDown={(event) => {
             // The unread bell is a button of its own.

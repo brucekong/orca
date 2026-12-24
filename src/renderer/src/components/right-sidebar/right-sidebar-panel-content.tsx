@@ -1,6 +1,8 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { playDirectionalSettleAnimation } from '@/app-shell/chrome/use-history-navigation-page-transition'
+import { HISTORY_NAVIGATION_TRANSITION_EVENT } from '@/store/slices/ui/workspace-navigation-history-suppression'
 import { EmptyFileExplorer } from './file-explorer/panel/EmptyFileExplorer'
 import { lazyWithPreload as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { ActiveRightSidebarTab } from '../../../../shared/ui-chrome/ui-chrome-types'
@@ -93,8 +95,62 @@ export function RightSidebarPanelContent({
     fallback: <RightSidebarPanelLoadingState tab={effectiveTab} title={tabTitle} />,
     recoveryEnabled: rightSidebarOpen
   }
+  const panelRef = useRef<HTMLDivElement | null>(null)
+  const panelAnimRef = useRef<Animation | null>(null)
+  const prevTabRef = useRef(effectiveTab)
+  const prevOpenRef = useRef(rightSidebarOpen)
+
+  useEffect(() => {
+    const opened = !prevOpenRef.current && rightSidebarOpen
+    const switchedTab = prevTabRef.current !== effectiveTab
+    prevOpenRef.current = rightSidebarOpen
+    prevTabRef.current = effectiveTab
+    if (!rightSidebarOpen || (!opened && !switchedTab)) {
+      return
+    }
+    panelAnimRef.current = playDirectionalSettleAnimation(panelRef.current, panelAnimRef.current, {
+      fromX: 12,
+      startScale: 0.992,
+      startOpacity: 0.78,
+      durationMs: 190
+    })
+  }, [effectiveTab, rightSidebarOpen])
+
+  useEffect(() => {
+    const panelElement = panelRef.current
+    const onHistoryTransition = (event: Event): void => {
+      if (!rightSidebarOpen) {
+        return
+      }
+      const direction = (event as CustomEvent<{ direction?: 'back' | 'forward' }>).detail?.direction
+      if (!direction) {
+        return
+      }
+      panelAnimRef.current = playDirectionalSettleAnimation(
+        panelRef.current,
+        panelAnimRef.current,
+        {
+          fromX: direction === 'back' ? -16 : 16,
+          startScale: 0.992,
+          startOpacity: 0.74,
+          durationMs: 200
+        }
+      )
+    }
+    window.addEventListener(HISTORY_NAVIGATION_TRANSITION_EVENT, onHistoryTransition)
+    return () => {
+      window.removeEventListener(HISTORY_NAVIGATION_TRANSITION_EVENT, onHistoryTransition)
+      panelAnimRef.current?.cancel()
+      panelAnimRef.current = null
+      if (panelElement) {
+        panelElement.style.willChange = 'auto'
+      }
+    }
+  }, [rightSidebarOpen])
+
   return (
     <div
+      ref={panelRef}
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
       // Bot panel rows open their hover cards outside this rect's left edge, covering nothing in it.
       data-right-sidebar-panel=""

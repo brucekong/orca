@@ -243,6 +243,7 @@ export function generatedBotHomeFiles(bot: Bot): BotHomeFile[] {
           avatar: bot.avatar,
           avatarColor: bot.avatarColor ?? clearedLook,
           avatarOutfit: bot.avatarOutfit ?? clearedLook,
+          nomiConfig: bot.nomiConfig === null ? null : (bot.nomiConfig ?? clearedLook),
           generatedOverMascot: bot.generatedOverMascot,
           avatarRevisionEpoch: bot.avatarRevisionEpoch,
           // Kept here as well as in the record, which saves on a debounce: after a crash the higher of

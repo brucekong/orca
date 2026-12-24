@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
+  copyFileSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -209,11 +210,18 @@ function prepareMacDevElectronApp() {
 
   const title = process.env.ORCA_DEV_DOCK_TITLE || 'Orca: dev'
   const identityKey = process.env.ORCA_DEV_INSTANCE_KEY || repoRoot
-  // v11 stabilizes Info.plist/cdhash; ignored stale marker fields permit schema narrowing without another bump.
-  const bundleLayoutVersion = 'stable-cdhash-dock-name-from-bundle-dir-v11'
+  const devBundleIconPath = path.join(repoRoot, 'resources', 'build', 'icon.icns')
+  let devBundleIconHash = ''
+  if (existsSync(devBundleIconPath)) {
+    try {
+      devBundleIconHash = createHash('sha1').update(readFileSync(devBundleIconPath)).digest('hex')
+    } catch {}
+  }
+  // v12 replaces Electron's default electron.icns with resources/build/icon.icns so macOS Dock uses Orca's icon from launch.
+  const bundleLayoutVersion = 'stable-cdhash-dock-name-from-bundle-dir-v12'
   const hash = createHash('sha1')
     .update(
-      `${sourceAppPath}\0${electronVersion ?? ''}\0${title}\0${identityKey}\0${bundleLayoutVersion}\0${process.env.ORCA_DEV_MENU_BAR_HELPER === '1' ? menuBar.menuBarBuildIdentity(repoRoot) : ''}`
+      `${sourceAppPath}\0${electronVersion ?? ''}\0${title}\0${identityKey}\0${bundleLayoutVersion}\0${devBundleIconHash}\0${process.env.ORCA_DEV_MENU_BAR_HELPER === '1' ? menuBar.menuBarBuildIdentity(repoRoot) : ''}`
     )
     .digest('hex')
     .slice(0, 12)
@@ -234,6 +242,7 @@ function prepareMacDevElectronApp() {
       sourceAppPath,
       electronVersion,
       bundleLayoutVersion,
+      devBundleIconHash,
       plistPatches: [...getDevBundlePlistPatches(), ...getDevHelperPlistPatches()]
     },
     null,
@@ -303,6 +312,10 @@ function prepareMacDevElectronApp() {
   // Clone ~280MB bundle first; only plist/helper/signature bytes vary per branch/version.
   copyPrivateTree(sourceAppPath, appPath)
   restoreElectronFrameworkSymlinks(appPath)
+  const targetIconPath = path.join(appPath, 'Contents', 'Resources', 'electron.icns')
+  if (devBundleIconHash && existsSync(targetIconPath)) {
+    copyFileSync(devBundleIconPath, targetIconPath)
+  }
 
   const plistPath = path.join(appPath, 'Contents', 'Info.plist')
   const helperPlistPath = path.join(

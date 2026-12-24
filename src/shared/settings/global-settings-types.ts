@@ -503,4 +503,5 @@ export type GlobalSettings = GlobalSettingsBase & {
   voiceDictationModeDefaultedToAuto?: boolean
   /** Transcript full-text search consent + retention. Absent means off; nothing indexes until the user opts in. */
   aiVaultSearch?: AiVaultSearchSettings
+  quickAsk?: { enabled?: boolean; shortcut?: string; lastBotId?: string | null; deliveryMode?: 'home' | 'new-chat' }
 }

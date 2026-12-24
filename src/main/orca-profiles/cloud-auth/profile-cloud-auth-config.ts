@@ -49,14 +49,11 @@ export function getOrcaCloudAuthConfig(
   const cleanEndpointUrl = (value: string | undefined): string | null =>
     cleanUrl(value, allowLoopbackHttp)
   const configuredApiBaseUrl = effectiveEnv.ORCA_CLOUD_API_URL?.trim()
-  // Packaged builds need defaults; first-party endpoints and public client IDs are not secrets.
+  // First-party endpoints and public client IDs are not secrets; fall back in dev builds too.
   const apiBaseUrl = configuredApiBaseUrl
     ? cleanEndpointUrl(configuredApiBaseUrl)
-    : packaged
-      ? PRODUCTION_API_BASE_URL
-      : null
-  const clientId =
-    effectiveEnv.ORCA_CLOUD_CLIENT_ID?.trim() || (packaged ? PRODUCTION_CLIENT_ID : undefined)
+    : PRODUCTION_API_BASE_URL
+  const clientId = effectiveEnv.ORCA_CLOUD_CLIENT_ID?.trim() || PRODUCTION_CLIENT_ID
   if (!apiBaseUrl || !clientId) {
     return {
       configured: false,

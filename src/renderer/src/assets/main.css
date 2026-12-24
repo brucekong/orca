@@ -565,11 +565,11 @@
   --orca-security-dialog-surface: rgba(23, 23, 23, 0.96);
   --background: #0a0a0a;
   --editor-surface: #1e1e1e;
-  --foreground: #f0f0f0;
+  --foreground: #ffffff;
   --chat-canvas-mix: 5%;
-  --chat-foreground-mix: 88%;
-  --chat-strong-mix: 98%;
-  --chat-faint-mix: 83%;
+  --chat-foreground-mix: 100%;
+  --chat-strong-mix: 100%;
+  --chat-faint-mix: 90%;
   --chat-hint-mix: 67%;
   --chat-user-mix: 7%;
   --chat-user-border-mix: 6%;
@@ -603,7 +603,7 @@
   --secondary: #262626;
   --secondary-foreground: #f0f0f0;
   --muted: #262626;
-  --muted-foreground: #acacac;
+  --muted-foreground: #bdbdbd;
   --quiet-banner-surface: color-mix(in srgb, var(--muted) 36%, var(--background));
   --accent: #404040;
   --accent-foreground: #f0f0f0;
@@ -3367,32 +3367,36 @@ html.native-shell body > .status-bar-change-notice-card {
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--worktree-sidebar-ring) 30%, transparent);
 }
 
-/* Why: the brighter border carries the selected state; a translucent wash keeps
+/* Why: the brighter border and left accent bar carry the selected state; a translucent wash keeps
    card text legible instead of lifting the surface toward the foreground color. */
 [data-worktree-family-segment='primary'],
 [data-worktree-card-surface][data-worktree-card-active='primary'] {
-  border-color: var(
-    --worktree-sidebar-active-border,
-    color-mix(in srgb, var(--worktree-sidebar-border) 40%, transparent)
-  );
-  background: var(
-    --worktree-sidebar-active,
-    color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent)
-  );
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--worktree-sidebar-foreground) 4%, transparent);
-}
-
-.dark [data-worktree-family-segment='primary'],
-.dark [data-worktree-card-surface][data-worktree-card-active='primary'] {
   border-color: var(
     --worktree-sidebar-active-border,
     color-mix(in srgb, var(--worktree-sidebar-foreground) 18%, var(--worktree-sidebar-border))
   );
   background: var(
     --worktree-sidebar-active,
-    color-mix(in srgb, var(--worktree-sidebar-foreground) 10%, transparent)
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 12%, transparent)
   );
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--worktree-sidebar-foreground) 3%, transparent);
+  box-shadow:
+    inset 2.5px 0 0 color-mix(in srgb, var(--worktree-sidebar-ring) 80%, transparent),
+    0 1px 2px color-mix(in srgb, var(--worktree-sidebar-foreground) 5%, transparent);
+}
+
+.dark [data-worktree-family-segment='primary'],
+.dark [data-worktree-card-surface][data-worktree-card-active='primary'] {
+  border-color: var(
+    --worktree-sidebar-active-border,
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 24%, var(--worktree-sidebar-border))
+  );
+  background: var(
+    --worktree-sidebar-active,
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 15%, transparent)
+  );
+  box-shadow:
+    inset 2.5px 0 0 color-mix(in srgb, var(--worktree-sidebar-ring) 85%, transparent),
+    0 1px 2px color-mix(in srgb, var(--worktree-sidebar-foreground) 4%, transparent);
 }
 
 /* Minimal (v2) card style: borderless native list selection (a theme's active border still wins).
@@ -3421,30 +3425,41 @@ html.native-shell body > .status-bar-change-notice-card {
 [data-worktree-family-segment='primary'][data-worktree-card-v2],
 [data-worktree-card-surface][data-worktree-card-v2][data-worktree-card-active='primary'],
 [data-worktree-card-surface][data-worktree-card-v2-active-paint][data-worktree-card-active='primary'] {
-  border-color: var(--worktree-sidebar-active-border, transparent);
+  border-color: var(
+    --worktree-sidebar-active-border,
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 15%, transparent)
+  );
   background: var(
     --worktree-sidebar-active,
-    color-mix(in srgb, var(--worktree-sidebar-foreground) 7.5%, transparent)
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 12%, transparent)
   );
-  box-shadow: none;
+  box-shadow: inset 2.5px 0 0 color-mix(in srgb, var(--worktree-sidebar-ring) 80%, transparent);
 }
 
 .dark [data-worktree-family-segment='primary'][data-worktree-card-v2],
 .dark [data-worktree-card-surface][data-worktree-card-v2][data-worktree-card-active='primary'],
 .dark
   [data-worktree-card-surface][data-worktree-card-v2-active-paint][data-worktree-card-active='primary'] {
-  border-color: var(--worktree-sidebar-active-border, transparent);
+  border-color: var(
+    --worktree-sidebar-active-border,
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 19%, transparent)
+  );
   background: var(
     --worktree-sidebar-active,
-    color-mix(in srgb, var(--worktree-sidebar-foreground) 9%, transparent)
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 15%, transparent)
   );
-  box-shadow: none;
+  box-shadow: inset 2.5px 0 0 color-mix(in srgb, var(--worktree-sidebar-ring) 85%, transparent);
 }
 
 /* #15971: the wash matches the pill's fill, so its border carries the shape. A neutral sidebar tint
    keeps the outline visible but quieter than the pill's label (#38641); app themes and the tinted
    sidebar raise the mix when their text is too dim to clear the selected wash (hostPillOutlineMixOver). */
 @scope ([data-worktree-card-surface][data-worktree-card-active='primary']) to ([data-worktree-lineage-children]) {
+  [data-worktree-title-inline-rename] {
+    color: var(--worktree-sidebar-foreground);
+    font-weight: 600;
+  }
+
   [data-variant='hostContext'] {
     border-color: color-mix(
       in srgb,
@@ -6340,4 +6355,123 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
 }
 [data-bot-folder-drop='after'] {
   box-shadow: inset 0 -2px var(--ring);
+}
+
+@keyframes nomi-motion-raise-hand {
+  0%,
+  58%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  64% {
+    transform: translate3d(0, -3px, 0) rotate(-6deg);
+  }
+  71% {
+    transform: translate3d(0, 0, 0) rotate(2deg);
+  }
+  78% {
+    transform: translate3d(0, -3.5px, 0) rotate(-7deg);
+  }
+  86% {
+    transform: translate3d(0, 0, 0) rotate(3deg);
+  }
+  93% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes nomi-motion-wipe-sweat {
+  0%,
+  55%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  61% {
+    transform: translate3d(-1.5px, 0, 0) rotate(-6deg);
+  }
+  67% {
+    transform: translate3d(1.5px, 0, 0) rotate(6deg);
+  }
+  73% {
+    transform: translate3d(-1px, 0, 0) rotate(-4deg);
+  }
+  79% {
+    transform: translate3d(1px, 0, 0) rotate(4deg);
+  }
+  86% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes nomi-motion-wipe-sweat-ring {
+  0%,
+  55%,
+  100% {
+    opacity: 0;
+  }
+  67%,
+  75% {
+    opacity: 0.75;
+  }
+}
+
+@keyframes nomi-motion-celebrate {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  20% {
+    transform: translate3d(0, -4px, 0) scale(1.14);
+  }
+  38% {
+    transform: translate3d(0, 0, 0) scale(0.96);
+  }
+  56% {
+    transform: translate3d(0, -2.5px, 0) scale(1.08);
+  }
+  76%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.nomi-motion-raise-hand {
+  animation: nomi-motion-raise-hand 2.8s ease-in-out infinite;
+}
+
+.nomi-motion-wipe-sweat {
+  animation: nomi-motion-wipe-sweat 2.6s ease-in-out infinite;
+}
+
+.nomi-motion-wipe-sweat::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--destructive) 42%, transparent);
+  animation: nomi-motion-wipe-sweat-ring 2.6s ease-in-out infinite;
+}
+
+.nomi-motion-celebrate {
+  animation: nomi-motion-celebrate 1s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
+}
+
+.nomi-motion-raise-hand[data-animation-offscreen],
+.nomi-motion-wipe-sweat[data-animation-offscreen],
+.nomi-motion-wipe-sweat[data-animation-offscreen]::after,
+.nomi-motion-celebrate[data-animation-offscreen],
+.nomi-motion-raise-hand[data-nomi-paused='true'],
+.nomi-motion-wipe-sweat[data-nomi-paused='true'],
+.nomi-motion-wipe-sweat[data-nomi-paused='true']::after,
+.nomi-motion-celebrate[data-nomi-paused='true'] {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nomi-motion-raise-hand,
+  .nomi-motion-wipe-sweat,
+  .nomi-motion-wipe-sweat::after,
+  .nomi-motion-celebrate {
+    animation: none;
+  }
 }

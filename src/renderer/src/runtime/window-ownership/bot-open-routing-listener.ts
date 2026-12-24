@@ -9,11 +9,6 @@ import { receiveReviewOpen } from '@/lib/workspace/ownership/review-bot-open'
 import { toast } from 'sonner'
 import { structuredAgentSessionTabId } from '../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { BotOpenRequest } from '../../../../shared/window-ownership/bot-open-request'
-import {
-  workspaceIdentityOf,
-  type WindowWorkspaceRef
-} from '../../../../shared/window-ownership/window-claims'
-import { translate } from '@/i18n/i18n'
 import { botErrorMessage } from '@/components/bots/bot-presentation'
 import {
   openReviewedBotChat,
@@ -21,7 +16,6 @@ import {
   startAndOpenBotChat
 } from '@/components/bots/bot-session-open'
 import { openBotConnectorsTab, openBotSettings } from '@/components/bots/bot-settings-open'
-import { findBotByWorkspace } from '@/components/bots/bot-workspace'
 import { openBotItem, openBotItemNumber } from '@/components/bots/items/bot-item-open'
 import {
   openRoutedBotItemFile,
@@ -46,13 +40,13 @@ import { openBotHome, readHostBots, refreshBotHost, startBotSession } from '@/li
 import { waitForWorkspaceSessionReady } from '@/lib/workspace/activation/worktree-agent-activation-gate'
 import { runFromOwnerRouting } from '@/lib/workspace/ownership/route-bot-open'
 import {
-  claimWindowItem,
   hasWindowOwnershipSnapshotHydrated,
   isWorkspaceOwnedByThisWindow,
   waitForInitialOwnershipSync
 } from '@/lib/workspace/ownership/window-ownership-client'
-import { formatBotClaimRefusal, moveFailedMessage } from './window-ownership-toast-labels'
 import { useAppStore } from '@/store/index'
+import { syncSidebarSpaceToActiveTarget } from '@/components/sidebar/spaces/sidebar-spaces-store'
+export { handleMoveRemoteFolderToNewWindow } from './move-remote-folder-to-new-window'
 
 async function resolveTargetBot(request: BotOpenRequest) {
   const find = () => readHostBots(request.hostId).find((entry) => entry.id === request.botId)
@@ -120,9 +114,15 @@ async function openDecision(request: BotOpenRequest, signal?: AbortSignal): Prom
 
 /** Apply an owner-routed bot open locally without bouncing it back to main. */
 export async function applyBotOpenRequest(request: BotOpenRequest): Promise<void> {
+  await applyBotOpenTarget(request)
+  syncSidebarSpaceToActiveTarget()
+}
+
+async function applyBotOpenTarget(request: BotOpenRequest): Promise<void> {
   const { target } = request
   if (request.reviewId) {
-    return receiveReviewOpen(request.reviewId, (signal) => openDecision(request, signal))
+    await receiveReviewOpen(request.reviewId, (signal) => openDecision(request, signal))
+    return
   }
   if (target.kind === 'groupRoom' || target.kind === 'needsYou') {
     await openDecision(request)
@@ -263,46 +263,5 @@ export async function applyBotOpenRequest(request: BotOpenRequest): Promise<void
           store.setRightSidebarOpen(true)
         }
       })
-  }
-}
-
-export async function handleMoveRemoteFolderToNewWindow(ref: WindowWorkspaceRef): Promise<void> {
-  const bot = findBotByWorkspace(readHostBots(ref.hostId), ref.workspaceKey, ref.hostId)
-  const claim = bot
-    ? ({
-        kind: 'bot',
-        hostId: ref.hostId,
-        homeWorkspaceKey: ref.workspaceKey,
-        botId: bot.id
-      } as const)
-    : ({
-        kind: 'workspace',
-        hostId: ref.hostId,
-        workspaceKey: ref.workspaceKey
-      } as const)
-  try {
-    const result = await claimWindowItem(claim, 'new-window', { select: true })
-    // commit_failed already emits ownership:moveFailed inside the commit rollback.
-    if (!result.ok && result.code !== 'commit_failed') {
-      toast.error(
-        bot
-          ? formatBotClaimRefusal(result.code)
-          : moveFailedMessage({
-              workspaces: [workspaceIdentityOf(ref.hostId, ref.workspaceKey)],
-              targetWindowKey: '',
-              reason: result.code
-            })
-      )
-    }
-  } catch {
-    toast.error(
-      bot
-        ? translate('bots.windowMenu.failed', 'Could not open bot in a new window.')
-        : moveFailedMessage({
-            workspaces: [workspaceIdentityOf(ref.hostId, ref.workspaceKey)],
-            targetWindowKey: '',
-            reason: 'target_failed'
-          })
-    )
   }
 }

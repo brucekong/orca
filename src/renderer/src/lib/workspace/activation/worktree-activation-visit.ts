@@ -4,6 +4,7 @@ import type { AppState } from '@/store/types'
 import type { ActiveWorktreeStateTransition } from '@/store/slices/worktrees/session/worktree-selection-contract'
 import { stampWorktreeVisit } from '@/store/slices/worktrees/session/worktree-visit-recency'
 import { appendWorkspaceVisit } from '@/store/slices/ui/workspace-navigation-history'
+import { isHistoryRecordingSuppressed } from '@/store/slices/ui/workspace-navigation-history-suppression'
 import { noteUserWorkspaceOpen } from './workspace-switch-user-act'
 
 type PreviousActive = { worktreeId: string | null; hostId: ExecutionHostId | null }
@@ -81,16 +82,22 @@ function stampActivationVisits(
 export function buildActivationStateTransition(
   state: VisitState & Pick<AppState, 'activeRepoId' | 'isNavigatingHistory'>,
   worktreeId: string,
-  args: { repoId: string; stampsVisit: boolean; nextHostId: ExecutionHostId | null }
+  args: {
+    repoId: string
+    stampsVisit: boolean
+    nextHostId: ExecutionHostId | null
+    recordHistory?: boolean
+  }
 ): { stateTransition: ActiveWorktreeStateTransition } | undefined {
-  const { stampsVisit, nextHostId } = args
+  const { stampsVisit, nextHostId, recordHistory = true } = args
   const repoId = args.repoId === state.activeRepoId ? null : args.repoId
   if (repoId === null && !stampsVisit) {
     return undefined
   }
   const previousActive = readPreviousActive(state)
-  // History replay moves the index instead of visiting anew.
-  const recordsHistory = stampsVisit && !state.isNavigatingHistory
+  // History replay and Space-restore moves the focus instead of visiting anew.
+  const recordsHistory =
+    stampsVisit && recordHistory && !state.isNavigatingHistory && !isHistoryRecordingSuppressed()
   return {
     stateTransition: (current) => ({
       activate: true,

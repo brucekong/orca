@@ -7,6 +7,7 @@ import { BOTS_AVATAR_REVISION_RUNTIME_CAPABILITY } from '../../../../../shared/b
 import { botRefKey } from '@/lib/bot-hosts'
 import { beginBotHostUpdate } from '@/lib/bot-host-refresh'
 import type { Bot } from '../../../../../shared/bot-types'
+import type { BotNomiConfig } from '../../../../../shared/bots/bot-nomi-config'
 import type { BotUpdateParams } from '../../../../../shared/rpc-contract/bots-params'
 import { wornBotOutfit, type BotAvatarOutfit } from '../../../../../shared/bots/bot-avatar-outfit'
 import { BOT_PICTURE_SAVE_DELAY_MS } from './bot-picture-setting-choices'
@@ -22,6 +23,9 @@ export function useBotPictureLook(
   /** What the mascot wears shown; null is nothing. */
   outfit: BotAvatarOutfit | null
   pickOutfit: (outfit: BotAvatarOutfit | null) => void
+  /** NOMI Canvas config shown; null is standard avatar. */
+  nomiConfig: BotNomiConfig | null
+  pickNomi: (config: BotNomiConfig | null) => void
   /** Saves a pick still waiting on its pause (Settings closing). */
   flush: () => void
 } {
@@ -53,6 +57,11 @@ export function useBotPictureLook(
     ),
     pickOutfit: (outfit) => {
       look.pick({ avatarOutfit: outfit })
+    },
+    nomiConfig:
+      picked && 'nomiConfig' in picked ? (picked.nomiConfig ?? null) : (bot.nomiConfig ?? null),
+    pickNomi: (nomiConfig) => {
+      look.pick({ nomiConfig })
     },
     flush: look.flush
   }

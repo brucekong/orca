@@ -17,6 +17,10 @@ import {
 } from './automations-page-location'
 import type { WindowOwnershipSnapshot as OwnershipSnap } from '../../../../../shared/window-ownership/window-claims'
 import { isLiveWorkspaceHistoryEntry } from './workspace-navigation-live-entry'
+import {
+  emitHistoryNavigationTransition,
+  isHistoryRecordingSuppressed
+} from './workspace-navigation-history-suppression'
 
 // Why: bound per-session history growth; 50 keeps goBack/goForward's linear scans cheap yet is never hit in normal use.
 export const MAX_WORKSPACE_HISTORY = 50
@@ -114,6 +118,13 @@ function isTaskStackEntry(entry: WorktreeNavHistoryEntry): boolean {
   return entry === 'tasks' || (typeof entry === 'object' && entry.kind === 'task-detail')
 }
 
+function taskDetailScope(
+  source: 'github' | 'gitlab' | 'jira' | 'linear',
+  sourceContext?: TaskSourceContext | null
+): string {
+  return sourceContext?.provider === source ? getTaskSourceCacheScope(sourceContext) : 'legacy'
+}
+
 export function getHistoryEntryKey(entry: WorktreeNavHistoryEntry): string {
   if (typeof entry === 'string') {
     return isSimpleViewEntry(entry) ? `view:${entry}` : `worktree:${entry}`
@@ -121,32 +132,17 @@ export function getHistoryEntryKey(entry: WorktreeNavHistoryEntry): string {
   if (entry.kind === 'automations-page') {
     return `view:automations-page:${automationsPageLocationKey(entry.location)}`
   }
+  const scope = taskDetailScope(entry.source, entry.sourceContext)
   if (entry.source === 'github') {
-    const sourceScope =
-      entry.sourceContext?.provider === 'github'
-        ? getTaskSourceCacheScope(entry.sourceContext)
-        : 'legacy'
-    return `view:task-detail:github:${sourceScope}:${entry.workItem.repoId}:${entry.workItem.type}:${entry.workItem.number}:${entry.initialTab ?? 'conversation'}`
+    return `view:task-detail:github:${scope}:${entry.workItem.repoId}:${entry.workItem.type}:${entry.workItem.number}:${entry.initialTab ?? 'conversation'}`
   }
   if (entry.source === 'gitlab') {
-    const sourceScope =
-      entry.sourceContext?.provider === 'gitlab'
-        ? getTaskSourceCacheScope(entry.sourceContext)
-        : 'legacy'
-    return `view:task-detail:gitlab:${sourceScope}:${entry.workItem.repoId}:${entry.workItem.type}:${entry.workItem.number}`
+    return `view:task-detail:gitlab:${scope}:${entry.workItem.repoId}:${entry.workItem.type}:${entry.workItem.number}`
   }
   if (entry.source === 'jira') {
-    const sourceScope =
-      entry.sourceContext?.provider === 'jira'
-        ? getTaskSourceCacheScope(entry.sourceContext)
-        : 'legacy'
-    return `view:task-detail:jira:${sourceScope}:${entry.issue.siteId ?? 'selected'}:${entry.issue.key}`
+    return `view:task-detail:jira:${scope}:${entry.issue.siteId ?? 'selected'}:${entry.issue.key}`
   }
-  const sourceScope =
-    entry.sourceContext?.provider === 'linear'
-      ? getTaskSourceCacheScope(entry.sourceContext)
-      : 'legacy'
-  return `view:task-detail:linear:${sourceScope}:${entry.issue.workspaceId ?? 'selected'}:${entry.issue.id}`
+  return `view:task-detail:linear:${scope}:${entry.issue.workspaceId ?? 'selected'}:${entry.issue.id}`
 }
 
 type WorkspaceCatalog = Pick<AppState, 'folderWorkspaces' | 'worktreesByRepo'>
@@ -174,7 +170,10 @@ export function appendHistoryEntry(
   s: { worktreeNavHistory: WorktreeNavHistoryEntry[]; worktreeNavHistoryIndex: number },
   entry: WorktreeNavHistoryEntry
 ): { worktreeNavHistory: WorktreeNavHistoryEntry[]; worktreeNavHistoryIndex: number } {
-  if (typeof entry === 'string' && isPersonWorkspaceKey(entry)) {
+  if (
+    isHistoryRecordingSuppressed() ||
+    (typeof entry === 'string' && isPersonWorkspaceKey(entry))
+  ) {
     return s
   }
   // Why: de-dup only against the current entry so A -> B -> A stays a valid stack.
@@ -295,11 +294,11 @@ function navigateToIndex(
   direction: 'back' | 'forward'
 ): void {
   const state = get()
-  const atBound =
+  if (
     direction === 'back'
       ? state.worktreeNavHistoryIndex <= 0
       : state.worktreeNavHistoryIndex >= state.worktreeNavHistory.length - 1
-  if (atBound) {
+  ) {
     return
   }
   const targetIndex =
@@ -326,6 +325,7 @@ function navigateToIndex(
       // Why: use setActiveView (not open*Page) so replay doesn't mutate previousViewBefore* or fire page-open side effects.
       viewActivator(targetEntry)
       set({ worktreeNavHistoryIndex: targetIndex })
+      emitHistoryNavigationTransition(direction)
     } else {
       if (!activator) {
         // Why: warn (not a silent no-op) so a missing activator is diagnosable.
@@ -338,6 +338,7 @@ function navigateToIndex(
       if (activator(targetEntry) !== false) {
         const preview = previewWorkspaceHistory(get(), targetEntry, direction, targetIndex)
         set({ worktreeNavHistoryIndex: targetIndex, ...preview })
+        emitHistoryNavigationTransition(direction)
       }
     }
   } finally {

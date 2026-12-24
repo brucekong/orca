@@ -2,7 +2,7 @@ import { useContext, useSyncExternalStore } from 'react'
 import { parseBotAvatar } from '../../../../../shared/bot-avatar'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botFallback } from '../../../../../shared/bots/bot-avatar-fallback'
-import { BotAvatar, BotAvatarTile } from '../BotAvatar'
+import { BotAvatar, BotAvatarTile, resolveBotNomiConfig } from '../BotAvatar'
 import { DressedBotMascotTile } from '../BotMascotBitmapTile'
 import { wornBotOutfit } from '../../../../../shared/bots/bot-avatar-outfit'
 import {
@@ -12,18 +12,30 @@ import {
   type BotGroupFacePictures
 } from './bot-group-face-pictures'
 
-const FACE_CLASS = 'size-4 rounded-full text-[9px]'
+const FACE_CLASS = 'size-5 rounded-full text-[10px]'
 const NO_UPLOAD: BotGroupFacePicture = { subscribe: () => () => {}, read: () => null }
 
 /** The row's bot in a group's merged list, beside its status glyph: item numbers repeat across bots. */
-export function BotItemRowFace({ bot }: { bot: Bot }): React.JSX.Element {
+export function BotItemRowFace({
+  bot,
+  needsYou = false
+}: {
+  bot: Bot
+  needsYou?: boolean
+}): React.JSX.Element {
   const pictures = useContext(BotGroupFacePicturesContext)
+  const usesNomi = resolveBotNomiConfig(bot) !== null
   return (
     <span className="flex h-5 shrink-0 items-center" title={bot.name}>
-      {pictures ? (
+      {pictures && !usesNomi ? (
         <BotPanelFace bot={bot} pictures={pictures} />
       ) : (
-        <BotAvatar bot={bot} className={FACE_CLASS} />
+        <BotAvatar
+          bot={bot}
+          interactive={false}
+          expressionOverride={needsYou ? 'raise_hand' : undefined}
+          className={FACE_CLASS}
+        />
       )}
     </span>
   )

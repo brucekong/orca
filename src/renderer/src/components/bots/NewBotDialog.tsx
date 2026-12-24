@@ -237,6 +237,7 @@ export function NewBotDialogBody({
             avatar: picture.avatar,
             avatarColor: picture.avatarColor,
             avatarOutfit: picture.avatarOutfit,
+            ...(picture.nomiConfig ? { nomiConfig: picture.nomiConfig } : {}),
             ...(projectField.projectId ? { projectId: projectField.projectId } : {}),
             ...(takingOver ? { takingOver } : {})
           }).then((created) => created && picture.saveUpload(created))

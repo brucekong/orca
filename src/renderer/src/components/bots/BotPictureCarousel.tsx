@@ -6,6 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { BotMascotId } from '../../../../shared/bot-avatar'
+import type { BotNomiConfig } from '../../../../shared/bots/bot-nomi-config'
 import { BotAvatarTile } from './BotAvatar'
 import type { BotOutfitArt } from './bot-mascot-look'
 import type { BotOutfitSprite } from './bot-outfit-art'
@@ -24,6 +25,8 @@ export type BotPictureFace =
       fallback: string
       /** A mascot, drawn from its bitmap instead of `src`. */
       mascot?: { id: BotMascotId; color: string | null; face?: BotOutfitSprite | null }
+      /** A NOMI Canvas avatar. */
+      nomi?: BotNomiConfig | null
       render?: undefined
     }
   | { key: string; render: (current: boolean) => React.ReactNode; label: string }
@@ -220,6 +223,7 @@ export function BotPictureCarousel({
               ) : (
                 <BotAvatarTile
                   src={face.src}
+                  nomiConfig={face.nomi}
                   outfit={shown ? face.outfit : null}
                   fallback={face.fallback}
                   className="size-28 rounded-xl text-4xl"

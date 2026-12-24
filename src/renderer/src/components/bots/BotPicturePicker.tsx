@@ -1,11 +1,16 @@
 import React, { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
-import { ImageUp, Sparkles } from 'lucide-react'
+import { ImageUp, Smile, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { PICKABLE_BOT_MASCOT_IDS, type BotMascotId } from '../../../../shared/bot-avatar'
 import type { BotAvatarOutfit } from '../../../../shared/bots/bot-avatar-outfit'
+import {
+  DEFAULT_BOT_NOMI_CONFIG,
+  type BotNomiConfig
+} from '../../../../shared/bots/bot-nomi-config'
+import { BotNomiCustomizer } from './BotNomiCustomizer'
 import { BOT_AVATAR_ACCEPT } from './bot-avatar-intake'
 import { useBotMascotTileLooks, type BotMascotTileLook } from './bot-mascot-look'
 import { BotOutfitBadge, BotPictureLook } from './BotPictureLook'
@@ -25,14 +30,22 @@ import {
   useAntigravitySignInCheck
 } from './avatar-generation-capability-store'
 import { rememberGeneratedPicture } from './generated-avatar-descriptions'
-import { CUSTOM_FACE, pictureFaceOrder, type PictureFaceKey } from './bot-picture-face-order'
+import {
+  CUSTOM_FACE,
+  NOMI_FACE,
+  pictureFaceOrder,
+  type PictureFaceKey
+} from './bot-picture-face-order'
 
 /** For the popover's content around a picker: outlined while a picture is dragged over it. */
 export const BOT_PICTURE_DROP_OUTLINE =
   'rounded-md in-data-[bot-picture-drop]:ring-[1.5px] in-data-[bot-picture-drop]:ring-foreground/35 in-data-[bot-picture-drop]:ring-inset'
 
-/** Which picture is chosen: a mascot by its place in PICKABLE_BOT_MASCOT_IDS, or the custom one. */
-export type BotPictureValue = { kind: 'mascot'; index: number } | { kind: 'custom' }
+/** Which picture is chosen: a mascot by its place in PICKABLE_BOT_MASCOT_IDS, the custom one, or NOMI. */
+export type BotPictureValue =
+  | { kind: 'mascot'; index: number }
+  | { kind: 'custom' }
+  | { kind: 'nomi' }
 
 /** A picture that is not a mascot (an upload, or an older emoji), shown just after mascot `after` (-1: first). */
 export type BotPictureCustom = {
@@ -84,6 +97,8 @@ export function BotPicturePicker({
   onColorChange,
   outfit = null,
   onOutfitChange,
+  nomiConfig = null,
+  onNomiChange,
   intake: sharedIntake,
   footer,
   generate,
@@ -105,6 +120,10 @@ export function BotPicturePicker({
   outfit?: BotAvatarOutfit | null
   /** Shows the outfits under a mascot. */
   onOutfitChange?: (outfit: BotAvatarOutfit | null) => void
+  /** Active NOMI configuration when the NOMI face is selected. */
+  nomiConfig?: BotNomiConfig | null
+  /** Enables selecting and customizing the NOMI Canvas avatar. */
+  onNomiChange?: (config: BotNomiConfig | null) => void
   /** An intake that outlives this picker (New bot's picture button), so a decode survives the popover
    *  closing and one order holds across both surfaces; its owner places the picture. */
   intake?: BotAvatarIntake
@@ -124,6 +143,7 @@ export function BotPicturePicker({
   const fileRef = useRef<HTMLInputElement>(null)
   const generateRef = useRef<HTMLButtonElement>(null)
   const showingCustom = value.kind === 'custom' && custom !== null
+  const showingNomi = value.kind === 'nomi' && Boolean(onNomiChange)
   const mascotIndex = pictureMascotIndex(value, custom)
   const carouselRef = useRef<HTMLDivElement>(null)
   const madeSrc = generate.waiting && `data:image/png;base64,${generate.waiting.png}`
@@ -159,10 +179,12 @@ export function BotPicturePicker({
     }
   }, [])
   useAntigravitySignInCheck()
-  const order = pictureFaceOrder(custom ? custom.after : null)
-  const currentKey: PictureFaceKey = showingCustom
-    ? CUSTOM_FACE
-    : (PICKABLE_BOT_MASCOT_IDS[mascotIndex] ?? PICKABLE_BOT_MASCOT_IDS[0])
+  const order = pictureFaceOrder(custom ? custom.after : null, Boolean(onNomiChange))
+  const currentKey: PictureFaceKey = showingNomi
+    ? NOMI_FACE
+    : showingCustom
+      ? CUSTOM_FACE
+      : (PICKABLE_BOT_MASCOT_IDS[mascotIndex] ?? PICKABLE_BOT_MASCOT_IDS[0])
   const lookOf = useBotMascotTileLooks(outfit, 'large')
   // The description field mounts the first time it opens, not with every open, and stays for the
   // fold back.
@@ -193,11 +215,13 @@ export function BotPicturePicker({
           label: t('bots.avatar.generate.face', 'Generate a picture'),
           render: () => <GenerateFaceTile face={face} />
         }
-      : key === CUSTOM_FACE
-        ? custom?.mascot
-          ? { ...mascotFace(custom.mascot, lookOf(custom.mascot), color), key }
-          : { key, src: custom?.src ?? null, fallback: custom?.fallback ?? '' }
-        : mascotFace(key, lookOf(key), color)
+      : key === NOMI_FACE
+        ? { key, src: null, fallback: '', nomi: nomiConfig ?? DEFAULT_BOT_NOMI_CONFIG }
+        : key === CUSTOM_FACE
+          ? custom?.mascot
+            ? { ...mascotFace(custom.mascot, lookOf(custom.mascot), color), key }
+            : { key, src: custom?.src ?? null, fallback: custom?.fallback ?? '' }
+          : mascotFace(key, lookOf(key), color)
   )
   const shownFaces = !undecided
     ? faces
@@ -228,9 +252,18 @@ export function BotPicturePicker({
     if (key !== undefined || line.kind === 'error') {
       intake.dismiss()
     }
-    if (key === CUSTOM_FACE) {
+    if (key === NOMI_FACE) {
+      onChange({ kind: 'nomi' })
+      onNomiChange?.(nomiConfig ?? DEFAULT_BOT_NOMI_CONFIG)
+    } else if (key === CUSTOM_FACE) {
+      if (showingNomi) {
+        onNomiChange?.(null)
+      }
       onChange({ kind: 'custom' })
     } else if (key) {
+      if (showingNomi) {
+        onNomiChange?.(null)
+      }
       onChange({ kind: 'mascot', index: PICKABLE_BOT_MASCOT_IDS.indexOf(key) })
     }
   }
@@ -272,6 +305,21 @@ export function BotPicturePicker({
           })}
         </TooltipContent>
       </Tooltip>
+      {onNomiChange ? (
+        <Button
+          type="button"
+          variant="disclosure"
+          size="xs"
+          aria-pressed={showingNomi}
+          onClick={() => {
+            setFieldOpen(false)
+            select(NOMI_FACE)
+          }}
+        >
+          <Smile className="size-3.5" />
+          NOMI
+        </Button>
+      ) : null}
       {withGenerate ? (
         <Button
           type="button"
@@ -316,12 +364,14 @@ export function BotPicturePicker({
                     description: preview.description
                   })
                 : t('bots.avatar.generate.face', 'Generate a picture')
-              : showingCustom
-                ? custom.description
-                : t('bots.new.pictureMascot', 'Mascot {{n}} of {{total}}', {
-                    n: mascotIndex + 1,
-                    total: PICKABLE_BOT_MASCOT_IDS.length
-                  })
+              : showingNomi
+                ? t('bots.nomi.face', 'NOMI')
+                : showingCustom
+                  ? custom.description
+                  : t('bots.new.pictureMascot', 'Mascot {{n}} of {{total}}', {
+                      n: mascotIndex + 1,
+                      total: PICKABLE_BOT_MASCOT_IDS.length
+                    })
           }
           badge={
             dressable && !dropping ? (
@@ -347,7 +397,12 @@ export function BotPicturePicker({
         />
         {/* The description field takes the swatches' place; the rows cross-fade. */}
         <BotPictureRowFold open={!generating}>
-          {onColorChange || onOutfitChange ? (
+          {showingNomi && onNomiChange ? (
+            <BotNomiCustomizer
+              value={nomiConfig ?? DEFAULT_BOT_NOMI_CONFIG}
+              onChange={onNomiChange}
+            />
+          ) : onColorChange || onOutfitChange ? (
             <BotPictureRowFold open={pictureTakesLook(value, custom)}>
               <BotPictureLook
                 id={

@@ -270,7 +270,7 @@ export function BotItemActivityList({
         onPointerDownCapture={keepTouched}
         onKeyDownCapture={keepTouched}
         onClickCapture={keepTouched}
-        className="@container/item-activity relative flex flex-col before:absolute before:inset-y-2.5 before:left-[25.5px] before:w-px before:bg-foreground/12"
+        className="@container/item-activity relative flex flex-col before:absolute before:inset-y-2.5 before:left-[26.5px] before:w-px before:bg-foreground/12"
       >
         {shown.map((entry, index) => {
           const row = rows[index]!

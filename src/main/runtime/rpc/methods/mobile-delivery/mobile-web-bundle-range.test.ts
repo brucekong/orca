@@ -6,7 +6,7 @@ import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   MOBILE_WEB_BUNDLE_BROTLI_RANGE_METHOD,
-  MOBILE_WEB_BUNDLE_CHUNK_BYTES as RANGE_BYTES,
+  MOBILE_WEB_BUNDLE_RANGE_BYTES as RANGE_BYTES,
   MOBILE_WEB_BUNDLE_RANGE_METHOD,
   MobileWebBundleBrotliRangeResultSchema,
   MobileWebBundleRangeResultSchema,

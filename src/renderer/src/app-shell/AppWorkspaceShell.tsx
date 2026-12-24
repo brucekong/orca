@@ -22,7 +22,9 @@ import {
 import { TitlebarLeftControls } from './chrome/TitlebarLeftControls'
 import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
 import { useRailPageFocusRecovery } from './chrome/use-rail-page-focus-recovery'
+import { useHistoryNavigationPageTransition } from './chrome/use-history-navigation-page-transition'
 import { RightSidebarToggle } from './chrome/RightSidebarToggle'
+import { GlobalAgentStatusCapsule } from '@/components/agent-monitor/GlobalAgentStatusCapsule'
 import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { LeftSidebarStyleVariables } from './appearance/left-sidebar-appearance'
@@ -147,6 +149,7 @@ export function AppWorkspaceShell(props: {
   const titlebarLeftControls = <TitlebarLeftControls layout={layout} />
   const pageColumnRef = useRef<HTMLDivElement | null>(null)
   useRailPageFocusRecovery(pageColumnRef)
+  useHistoryNavigationPageTransition(pageColumnRef)
   const titlebarMainStrip = <TitlebarMainStrip layout={layout} />
   // Keep scroll memory above sidebar view remounts to preserve list position.
   const scrollOffsetRef = useRef(0)
@@ -251,22 +254,6 @@ export function AppWorkspaceShell(props: {
                 ) : null}
                 {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
                 <div className="relative flex flex-1 min-w-0 min-h-0 overflow-clip">
-                  {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
-                  {showsFloatingRightSidebarToggle(layout) && (
-                    <div
-                      data-window-controls-inset=""
-                      className="absolute top-0 z-10 flex h-(--app-header-height) items-center"
-                      style={
-                        {
-                          // Why: --window-controls-width keeps the toggle clear of the fixed window-controls overlay (138px on custom chrome, 0px otherwise); no internal spacer — one would cover the pane-actions Ellipsis button with an unclickable div.
-                          right: 'var(--window-controls-width)',
-                          WebkitAppRegion: 'no-drag'
-                        } as React.CSSProperties
-                      }
-                    >
-                      <RightSidebarToggle />
-                    </div>
-                  )}
                   <div
                     ref={pageColumnRef}
                     data-app-page-column=""
@@ -314,6 +301,23 @@ export function AppWorkspaceShell(props: {
                     </Suspense>
                     <SharedBotPendingPageHost />
                   </div>
+                  {/* Placed after pageColumnRef in DOM order so its -webkit-app-region: no-drag beats earlier tab-strip drag regions. */}
+                  {layout.leftTitlebarChromeLayout.shouldMount && !layout.stackedSidebarOpen && (
+                    <div
+                      data-window-controls-inset=""
+                      className="titlebar-no-drag pointer-events-auto absolute top-0 z-30 flex h-(--app-header-height) items-center"
+                      style={
+                        {
+                          // Why: --window-controls-width keeps the toggle clear of the fixed window-controls overlay (138px on custom chrome, 0px otherwise); no internal spacer — one would cover the pane-actions Ellipsis button with an unclickable div.
+                          right: 'var(--window-controls-width)',
+                          WebkitAppRegion: 'no-drag'
+                        } as React.CSSProperties
+                      }
+                    >
+                      <GlobalAgentStatusCapsule />
+                      {showsFloatingRightSidebarToggle(layout) ? <RightSidebarToggle /> : null}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

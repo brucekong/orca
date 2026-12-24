@@ -34,8 +34,15 @@ export async function sendBotPicture(
 ): Promise<boolean> {
   const key = botRefKey(bot)
   const acked = (saved: Bot | null): void => noteBotPictureSaved(key, saved)
+  if (choice.kind === 'nomi') {
+    // NOMI config itself is saved by useBotPictureLook; nothing to send for `avatar`.
+    return true
+  }
   if (choice.kind === 'mascot') {
-    const saved = await update({ avatar: choiceKey(choice, null) })
+    const saved = await update({
+      avatar: choiceKey(choice, null),
+      ...(bot.nomiConfig !== null ? { nomiConfig: null } : {})
+    })
     acked(saved)
     return saved !== null
   }

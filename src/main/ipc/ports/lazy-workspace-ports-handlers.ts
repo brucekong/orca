@@ -7,7 +7,8 @@ import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 const WORKSPACE_PORT_IPC_CHANNELS = [
   'workspacePorts:scan',
   'workspacePorts:kill',
-  'workspacePorts:probePage'
+  'workspacePorts:probePage',
+  'workspacePorts:findFreePort'
 ] as const
 
 type WorkspacePortHandlersOptions = {

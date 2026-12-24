@@ -15,6 +15,7 @@ import { PICKABLE_BOT_MASCOT_IDS, isBotMascotId, mascotAvatar } from '../../../.
 import type { Bot } from '../../../../shared/bot-types'
 import { readyForToast } from './avatar-generation-request-apply'
 import { setWaitingPicture } from './avatar-generation-requests'
+import { DEFAULT_BOT_NOMI_CONFIG, type BotNomiConfig } from '../../../../shared/bots/bot-nomi-config'
 import { botErrorMessage } from './bot-presentation'
 import { useBotMascotLook, type BotOutfitArt } from './bot-mascot-look'
 import { wornBotOutfit, type BotAvatarOutfit } from '../../../../shared/bots/bot-avatar-outfit'
@@ -57,6 +58,9 @@ export type NewBotPicture = {
   outfit: BotAvatarOutfit | null
   /** Absent when the host can't store an outfit. */
   onOutfitChange?: (outfit: BotAvatarOutfit | null) => void
+  /** Active NOMI configuration when the NOMI face is chosen. */
+  nomiConfig: BotNomiConfig | null
+  onNomiChange: (config: BotNomiConfig | null) => void
   /** The picture shown, as an image URL. */
   src: string
   /** The outfit's art, drawn over `src`. */
@@ -100,14 +104,18 @@ export function useNewBotPicture(
   const t = useTranslate()
   const [choiceKey] = useState(newAvatarDraftKey)
   const [dirty, setDirty] = useState(false)
+  const defaultToNomi = !initialUpload && !mascot && !look?.color && !look?.outfit
   const [value, setValue] = useState<BotPictureValue>(() =>
-    initialUpload ? { kind: 'custom' } : firstMascot(mascot)
+    initialUpload ? { kind: 'custom' } : defaultToNomi ? { kind: 'nomi' } : firstMascot(mascot)
   )
   const [picked, setColor] = useState<string | null>(look?.color ?? null)
   const [description, setDescription] = useState('')
   const color = host.colors ? picked : null
   const [pickedOutfit, setOutfit] = useState<string | null>(look?.outfit ?? null)
   const outfit = host.outfits ? wornBotOutfit(pickedOutfit) : null
+  const [nomiConfig, setNomiConfig] = useState<BotNomiConfig | null>(() =>
+    defaultToNomi ? DEFAULT_BOT_NOMI_CONFIG : null
+  )
   const [upload, setUpload] = useState<NewBotUpload | null>(() =>
     initialUpload ? { png: initialUpload, after: -1 } : null
   )
@@ -139,11 +147,13 @@ export function useNewBotPicture(
     },
     onUpload: (png, after) => {
       setDirty(true)
+      setNomiConfig(null)
       setUpload({ png, after, description: generatedPictureDescription(png) })
       setValue({ kind: 'custom' })
     },
     placeUpload: (png) => {
       setDirty(true)
+      setNomiConfig(null)
       setUpload({
         png,
         after: showingUpload && upload ? upload.after : pictureMascotIndex(value, custom)
@@ -166,11 +176,20 @@ export function useNewBotPicture(
           setOutfit(next)
         }
       : undefined,
+    nomiConfig: value.kind === 'nomi' ? nomiConfig : null,
+    onNomiChange: (next) => {
+      noteBotPictureChoice(choiceKey)
+      setDirty(true)
+      setNomiConfig(next)
+    },
     src: showingUpload && custom ? custom.src : mascotLook.src,
     outfitArt: showingUpload ? null : mascotLook.outfit,
     avatar: mascotAvatar(mascotId),
-    avatarColor: showingUpload || !color ? undefined : color,
-    avatarOutfit: showingUpload || !host.outfits || !pickedOutfit ? undefined : pickedOutfit,
+    avatarColor: showingUpload || value.kind === 'nomi' || !color ? undefined : color,
+    avatarOutfit:
+      showingUpload || value.kind === 'nomi' || !host.outfits || !pickedOutfit
+        ? undefined
+        : pickedOutfit,
     shownUpload: showingUpload ? upload.png : null,
     dirty,
     saveUpload: async (bot) =>
@@ -197,7 +216,10 @@ export function useNewBotPicture(
       setDescription('')
       setColor(look?.color ?? null)
       setOutfit(look?.outfit ?? null)
-      setValue(initialUpload ? { kind: 'custom' } : firstMascot(mascot))
+      setNomiConfig(defaultToNomi ? DEFAULT_BOT_NOMI_CONFIG : null)
+      setValue(
+        initialUpload ? { kind: 'custom' } : defaultToNomi ? { kind: 'nomi' } : firstMascot(mascot)
+      )
       setUpload(initialUpload ? { png: initialUpload, after: -1 } : null)
     },
     choiceKey

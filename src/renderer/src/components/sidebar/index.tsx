@@ -27,7 +27,10 @@ import { ActivityThreadCollapseContext } from '@/components/activity/thread-list
 import { useSidebarProjectDrop } from './project-admission/drop/useSidebarProjectDrop'
 import { SidebarProjectDropOverlay } from './project-admission/drop/SidebarProjectDropOverlay'
 import { useWorkspaceBoardPanel } from './workspace-board/surface/useWorkspaceBoardPanel'
-import { useWorkspaceRevealBodyRedirect } from './worktree-list/navigation/use-workspace-reveal-body-redirect'
+import {
+  useUnfoldProjectsSectionForPendingReveal,
+  useWorkspaceRevealBodyRedirect
+} from './worktree-list/navigation/use-workspace-reveal-body-redirect'
 import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import {
@@ -58,6 +61,9 @@ import { useRailPageListFocusRelease } from '@/components/app-rail/rail-page-lis
 import { setWorkspaceListRegionPresent } from '@/components/app-rail/workspace-list-region-presence'
 import { SidebarModalHost } from './SidebarModalHost'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
+import { SidebarSpacesBar } from './spaces/SidebarSpacesBar'
+import { SidebarSpaceSlideTrack } from './spaces/SidebarSpaceSlideTrack'
+import { useSidebarSpaceSwipe } from './spaces/use-sidebar-space-helpers'
 import { appStoreActions } from '@/store/actions'
 import { sidebarSectionOrder } from '../../../../shared/sidebar-section-order'
 
@@ -153,6 +159,7 @@ function Sidebar({
 
   useWorkspaceRevealBodyRedirect(sidebarOpen && sidebarBody === 'agents')
   const sidebarProjectsFirst = useAppStoreKey('sidebarProjectsFirst')
+  const spaceTrackProps = useSidebarSpaceSwipe()
   const sidebarThreadsPosition = useAppStoreKey('sidebarThreadsPosition')
   const sectionOrder = sidebarSectionOrder({ sidebarProjectsFirst, sidebarThreadsPosition })
   const botsEnabled = useAppStoreFields(['settings', 'orcaProfileAuthStatus'], selectBotsEnabled)
@@ -166,6 +173,7 @@ function Sidebar({
     'collapsedGroups',
     (groups) => projectsHidden || (botsShown && groups.has(PROJECTS_SECTION_GROUP_KEY))
   )
+  useUnfoldProjectsSectionForPendingReveal(projectsCollapsed && botsShown && !projectsHidden)
   const botsOnly = projectsHidden && !threadsShown
   const sidebarRef = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -316,52 +324,62 @@ function Sidebar({
           {(rowsMounted || threadsEnabled) && (
             <>
               <SidebarSectionDragArea sidebarStyle={leftSidebarStyle}>
-                <SidebarContentViewport>
-                  {botScoped ? (
-                    <SidebarBotsSection.WithFallback
-                      fallback={<SidebarLoadingStatus section="bots" />}
-                      onOpenBot={closeWorkspaceBoard}
-                      windowScoped
-                    />
-                  ) : workspaceScoped || projectScoped ? (
-                    <ScopedWindowSidebarHost
-                      visible={sidebarOpen}
-                      isTab={tabWindow}
-                      projectRepoId={projectClaim?.repoId}
-                      onOpenBot={closeWorkspaceBoard}
-                      worktreeScrollOffsetRef={worktreeScrollOffsetRef}
-                      worktreeScrollAnchorRef={worktreeScrollAnchorRef}
-                      workspaceBoardOpen={workspaceBoardOpen}
-                      onWorktreeCardClick={closeWorkspaceBoard}
-                      onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
-                      onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
-                      onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
-                      onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
-                      projectsCollapseTarget={collapseTarget}
-                      onProjectsCollapseTargetChange={setCollapseTarget}
-                    />
-                  ) : (
-                    <>
-                      {!rowsMounted || (activityInbox && sidebarBody === 'agents') ? null : (
-                        <SidebarNav
-                          searchAccessory={
-                            bellBySearch ? (
-                              <SidebarHeader
-                                activityOnly
-                                activityBadgeTarget={setAgentBadgeTarget}
-                                activityTooltipTarget={setAgentBadgeTooltipTarget}
-                                onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
-                              />
-                            ) : null
-                          }
-                        />
+                {botScoped || workspaceScoped || projectScoped ? (
+                  <SidebarContentViewport>
+                    {botScoped ? (
+                      <SidebarBotsSection.WithFallback
+                        fallback={<SidebarLoadingStatus section="bots" />}
+                        onOpenBot={closeWorkspaceBoard}
+                        windowScoped
+                      />
+                    ) : (
+                      <ScopedWindowSidebarHost
+                        visible={sidebarOpen}
+                        isTab={tabWindow}
+                        projectRepoId={projectClaim?.repoId}
+                        onOpenBot={closeWorkspaceBoard}
+                        worktreeScrollOffsetRef={worktreeScrollOffsetRef}
+                        worktreeScrollAnchorRef={worktreeScrollAnchorRef}
+                        workspaceBoardOpen={workspaceBoardOpen}
+                        onWorktreeCardClick={closeWorkspaceBoard}
+                        onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
+                        onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
+                        onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
+                        onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
+                        projectsCollapseTarget={collapseTarget}
+                        onProjectsCollapseTargetChange={setCollapseTarget}
+                      />
+                    )}
+                  </SidebarContentViewport>
+                ) : (
+                  <>
+                    {!rowsMounted || (activityInbox && sidebarBody === 'agents') ? null : (
+                      <SidebarNav
+                        projectScoped={false}
+                        searchAccessory={
+                          bellBySearch ? (
+                            <SidebarHeader
+                              activityOnly
+                              activityBadgeTarget={setAgentBadgeTarget}
+                              activityTooltipTarget={setAgentBadgeTooltipTarget}
+                              onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
+                            />
+                          ) : null
+                        }
+                      />
+                    )}
+                    <SidebarSpaceSlideTrack
+                      {...spaceTrackProps}
+                      renderPanelContent={() => (
+                        <SidebarContentViewport>
+                          {sectionOrder.map((section) =>
+                            rowsMounted || section === 'threads' ? sections[section] : null
+                          )}
+                        </SidebarContentViewport>
                       )}
-                      {sectionOrder.map((section) =>
-                        rowsMounted || section === 'threads' ? sections[section] : null
-                      )}
-                    </>
-                  )}
-                </SidebarContentViewport>
+                    />
+                  </>
+                )}
               </SidebarSectionDragArea>
 
               {/* Popped-out windows omit setup prompts, update pills, and the bottom settings/footer bar. */}
@@ -369,6 +387,7 @@ function Sidebar({
                 <div className="relative mt-auto shrink-0">
                   <LazySetupScriptPromptCard />
                   <SidebarUpdatePillGate />
+                  <SidebarSpacesBar />
 
                   <SidebarToolbar
                     workspaceBoardAvailable={workspaceBoardAvailable}

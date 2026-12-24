@@ -20,7 +20,6 @@ import type { SidebarBotsSectionProps } from './SidebarBotsSection'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import { selectSidebarCycleOrigin } from '@/components/sidebar/worktree-list/navigation/sidebar-keyboard-cycle-state'
 import { botGroupMemberBots } from '../../../../shared/bots/bot-group-roster'
-import { useHostKeyedBotSidebarEntries } from './bot-sidebar-entry-keys'
 import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import { BotSidebarDragFrame, type BotSidebarEntryDrag } from './BotSidebarDragFrame'
 import { BotGroupRow } from './BotGroupRow'
@@ -38,7 +37,6 @@ import * as pending from '../sidebar/worktree-list/navigation/pending-reveal-inp
 import { useBotCollapseAll } from './use-bot-collapse-all'
 import { useBotSidebarSearch } from './use-bot-sidebar-search'
 import { BotsRevealProvider } from './bots-sidebar-reveal-context'
-import { SidebarBotsEmptyState } from './SidebarBotsEmptyState'
 import { BotSidebarVirtualRows } from './BotSidebarVirtualRows'
 import { useBotSidebarReorder } from './use-bot-sidebar-reorder'
 import { useBotSidebarSelection } from './use-bot-sidebar-selection'
@@ -48,6 +46,8 @@ import {
   useBotWindowScopedLists,
   useBotWindowShortcutTargetsSync
 } from './bot-window-scope'
+import { BotSpaceEmptyHint } from '../sidebar/spaces/SidebarSpacesBar'
+import { useSpaceBots } from '../sidebar/spaces/sidebar-space-panel-context'
 import { appStoreActions } from '@/store/actions'
 import * as cycle from './bots-keyboard-cycle-publication'
 
@@ -89,13 +89,12 @@ export function SidebarBotsSectionContent({
   const deleteGroup = useBotGroupDelete()
   const [creation, setCreation] = useState<'new' | 'import' | null>(null)
   const [newMenuOpen, setNewMenuOpen] = useState(false)
-  const openNewBot = (): void => {
+  const openNewBot = () => {
     setNewMenuOpen(false)
     setCreation('new')
   }
   const [editingGroup, setEditingGroup] = useState<BotGroup | 'new' | null>(null)
-  // Bots and groups share one list and one order; the folded header shows bots only.
-  const savedEntries = useHostKeyedBotSidebarEntries(bots, groups, folderWorkspaces)
+  const savedEntries = useSpaceBots(bots, groups, folderWorkspaces, !windowScoped && !tabScoped)
   const unresolvedClaims = windowScoped
     ? collectUnresolvedBotWindowClaims(windowClaims, bots, savedEntries)
     : []
@@ -276,8 +275,13 @@ export function SidebarBotsSectionContent({
                   {hasEntries && !arranged.length && (
                     <BotSidebarFilterHint focusRef={search.buttonRef} />
                   )}
-                  {!hasEntries && !hasRequests && !windowScoped && knownNoBot && (
-                    <SidebarBotsEmptyState onNewBot={openNewBot} />
+                  {!hasEntries && !hasRequests && !windowScoped && (
+                    <BotSpaceEmptyHint
+                      space={!tabScoped}
+                      empty={knownNoBot}
+                      hasAnyBots={bots.length + groups.length > 0}
+                      onNew={openNewBot}
+                    />
                   )}
                   {rows.length > 0 ? (
                     <BotSidebarVirtualRows

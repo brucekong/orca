@@ -6,15 +6,14 @@ import { UserRound } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItemActor } from '../../../../../shared/bots/bot-items'
-import { botFallback, botInitial } from '../../../../../shared/bots/bot-avatar-fallback'
+import { botInitial } from '../../../../../shared/bots/bot-avatar-fallback'
 import { showsBotItemSenderHeader } from '../../../../../shared/bots/bot-item-actor-name'
 import { NativeChatMessageTimestamp } from '../../native-chat/messages/rows/NativeChatMessageTimestamp'
 import { BotAvatar, BotAvatarTile } from '../BotAvatar'
-import { useBotAvatarLook } from '../bot-avatar-image'
-import { useBotPictureGenerating } from '../avatar-generation-requests'
 
 const GROWN_IN = 'duration-300 animate-in fade-in-0 motion-reduce:animate-none'
-const AVATAR = 'size-5 rounded text-2xs'
+const AVATAR = 'size-[22px] rounded text-2xs'
+const NEEDS_YOU_AVATAR = 'size-[26px] rounded-md text-xs'
 
 // The item agent's face, resolved once per timeline so each of its rows doesn't subscribe again.
 const OwnFace = createContext<React.ReactNode>(null)
@@ -26,21 +25,7 @@ export function BotItemOwnFaceProvider({
   bot: Bot
   children: React.ReactNode
 }): React.JSX.Element {
-  const look = useBotAvatarLook(bot)
-  const generating = useBotPictureGenerating(bot)
-  const fallback = botFallback(bot)
-  const face = useMemo(
-    () => (
-      <BotAvatarTile
-        src={look.src}
-        outfit={look.outfit}
-        fallback={fallback}
-        generating={generating}
-        className={AVATAR}
-      />
-    ),
-    [look.src, look.outfit, fallback, generating]
-  )
+  const face = useMemo(() => <BotAvatar bot={bot} interactive={false} className={AVATAR} />, [bot])
   return <OwnFace.Provider value={face}>{children}</OwnFace.Provider>
 }
 
@@ -48,18 +33,30 @@ export function BotItemOwnFaceProvider({
 export function BotItemActorAvatar({
   bot,
   actor,
-  name
+  name,
+  needsYou = false
 }: {
   bot: Bot
   actor: Pick<BotItemActor, 'kind'> & { botId?: string }
   name: string
+  needsYou?: boolean
 }): React.JSX.Element | null {
   const face = useContext(OwnFace)
   if (!showsBotItemSenderHeader(actor)) {
     return null
   }
   if (actor.kind === 'bot' && actor.botId === bot.id) {
-    return <>{face ?? <BotAvatar bot={bot} className={AVATAR} />}</>
+    if (needsYou) {
+      return (
+        <BotAvatar
+          bot={bot}
+          interactive={false}
+          expressionOverride="raise_hand"
+          className={NEEDS_YOU_AVATAR}
+        />
+      )
+    }
+    return <>{face ?? <BotAvatar bot={bot} interactive={false} className={AVATAR} />}</>
   }
   return (
     <BotAvatarTile
@@ -129,7 +126,7 @@ export const BotItemActivityCard = forwardRef<HTMLDivElement, CardProps>(
               {/* A narrow card moves the time under the name rather than cut the name short. */}
               <div
                 className={cn(
-                  'flex min-w-0 flex-wrap items-start gap-x-2 gap-y-0.5 text-xs text-muted-foreground',
+                  'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground',
                   children && !grows && 'mb-1'
                 )}
               >
@@ -138,7 +135,7 @@ export const BotItemActivityCard = forwardRef<HTMLDivElement, CardProps>(
                     'flex min-w-0 gap-2',
                     heading
                       ? 'flex-1 basis-0 items-center @max-[320px]/item-activity:basis-auto'
-                      : 'flex-auto items-start'
+                      : 'flex-auto items-center'
                   )}
                 >
                   {avatar}

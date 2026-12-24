@@ -36,6 +36,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { shouldMountUpdateCardForStatus } from './root-surfaces/update-notification-visibility'
 import { useLazyModalMounts } from './root-surfaces/use-lazy-modal-mounts'
 import { AppNotificationCards } from './root-surfaces/AppNotificationCards'
+import { GlobalAgentMonitorOverlay } from '@/components/agent-monitor/GlobalAgentMonitorOverlay'
 import { WorktreeJumpPalette } from '@/components/worktree-jump/worktree-jump-palette-preload'
 import { NewWorkspaceComposerSurface } from './root-surfaces/NewWorkspaceComposerSurface'
 import { WorkspaceDialogLoading } from './root-surfaces/WorkspaceDialogLoading'
@@ -384,6 +385,9 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
       )}
       <OverlayBoundary boundaryId="overlay.recent-tab-switcher" resetKey={activeView}>
         <RecentTabSwitcher />
+      </OverlayBoundary>
+      <OverlayBoundary boundaryId="overlay.global-agent-monitor" resetKey={activeView}>
+        <GlobalAgentMonitorOverlay />
       </OverlayBoundary>
       {/* Its live terminal requires the link-routing preference context. */}
       <OverlayBoundary boundaryId="overlay.skill-freshness-update-dialog">

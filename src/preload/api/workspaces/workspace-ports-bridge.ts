@@ -7,6 +7,7 @@ export const workspacePortsApi = {
   scan: (args) => ipcRenderer.invoke('workspacePorts:scan', args),
   kill: (args) => ipcRenderer.invoke('workspacePorts:kill', args),
   probePage: (args) => ipcRenderer.invoke('workspacePorts:probePage', args),
+  findFreePort: (args) => ipcRenderer.invoke('workspacePorts:findFreePort', args),
   onAdvertisedUrlChanged: (callback) => {
     const listener = (
       _event: Electron.IpcRendererEvent,

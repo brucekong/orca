@@ -214,7 +214,7 @@ function BotItemRowView({
           }}
         />
       </span>
-      {face ? <BotItemRowFace bot={face} /> : null}
+      {face ? <BotItemRowFace bot={face} needsYou={item.status === 'needs_you'} /> : null}
       <BotRowHoverCard
         card={({ close }) => (
           <BotItemHoverCard

@@ -20,6 +20,7 @@ const BOT_FIELD_WAKE_CLASSIFICATION: Record<keyof Bot, 'wake' | 'other'> = {
   avatar: 'other',
   avatarColor: 'other',
   avatarOutfit: 'other',
+  nomiConfig: 'other',
   generatedOverMascot: 'other',
   avatarRevision: 'other',
   avatarRevisionEpoch: 'other',

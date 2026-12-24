@@ -129,6 +129,8 @@ export function BotPictureButton({
             onColorChange={colors ? picture.pickColor : undefined}
             outfit={picture.outfit}
             onOutfitChange={outfits ? picture.pickOutfit : undefined}
+            nomiConfig={picture.nomiConfig}
+            onNomiChange={picture.pickNomi}
             footer={slackNote}
             generate={face}
             onIntakeStart={picture.beginIntake}

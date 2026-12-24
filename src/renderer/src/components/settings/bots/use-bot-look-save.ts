@@ -7,7 +7,10 @@ import {
 import { registerWindowCloseGuard } from '../../../app-shell/shutdown/window-close-request-coordinator'
 import { beginBotPictureOp, noteBotPictureChoice } from '@/components/bots/bot-picture-ops'
 
-export type BotLookUpdate = Pick<BotUpdateParams['updates'], 'avatarColor' | 'avatarOutfit'>
+export type BotLookUpdate = Pick<
+  BotUpdateParams['updates'],
+  'avatarColor' | 'avatarOutfit' | 'nomiConfig'
+>
 
 // Per bot: the save on its way to the host and the latest picks waiting behind it, merged. Every editor of a
 // bot shares it, so a pick made after closing and reopening settings still lands last. Editors that are open

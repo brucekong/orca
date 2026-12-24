@@ -1,16 +1,9 @@
 import { createHash } from 'node:crypto'
-import {
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readFileSync,
-  realpathSync,
-  writeFileSync
-} from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
 
-export const SHARED_DEV_PROFILE_DIR_NAME = 'orca-dev'
+export const SHARED_DEV_PROFILE_DIR_NAME = 'orca-my'
 // Why the "orca-dev" prefix: CLI/orchestration dev-mode checks match "orca-dev" in ORCA_USER_DATA_PATH.
 // Why short: runtime sockets live in userData and macOS caps socket paths at 104 bytes.
 export const WORKTREE_DEV_PROFILES_DIR_NAME = 'orca-dev-wt'
@@ -78,15 +71,6 @@ export function sameFilesystemPath(left, right, platform = process.platform) {
   return platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b
 }
 
-function isLinkedWorktree(repoRoot) {
-  try {
-    // Linked worktrees have a `.git` file pointing at the main checkout's git dir.
-    return lstatSync(path.join(repoRoot, '.git')).isFile()
-  } catch {
-    return false
-  }
-}
-
 // Nested dev launches must derive their own worktree identity instead of inheriting the parent's.
 export function dropInheritedDevInstanceEnv(
   env,
@@ -134,8 +118,8 @@ export function resolveDevProfile({
   if (env.ORCA_DEV_USER_DATA_PATH) {
     return { kind: 'custom', userDataPath: path.resolve(env.ORCA_DEV_USER_DATA_PATH) }
   }
-  // Why the main checkout keeps orca-dev: it is the long-lived profile developers already use.
-  const kind = requested ?? (isLinkedWorktree(repoRoot) ? 'worktree' : 'shared')
+  // Why: dev checkouts share orca-my by default; pass --worktree-profile when isolated per-worktree data is needed.
+  const kind = requested ?? 'shared'
   return kind === 'shared'
     ? { kind, userDataPath: getSharedDevUserDataPath(env, platform) }
     : { kind, userDataPath: getWorktreeDevUserDataPath(instanceKey, env, platform) }

@@ -26,6 +26,7 @@ import { applyRuntimePaneTitle } from './terminal-pane-title-ipc-bridge'
 import { isStructuredAgentSessionHostTabId } from '../../../../../shared/agent-session/view/structured-agent-session-host-tab-id'
 import { LOCAL_STRUCTURED_SESSION_OWNER } from '@/runtime/native-chat/local-sessions/local-structured-session-owner'
 import { endSidebarListKeyboardNavigation } from '@/lib/text-input/focus/editable-focus-preservation'
+import { syncSidebarSpaceToActiveTarget } from '@/components/sidebar/spaces/sidebar-spaces-store'
 import {
   recordWebSessionFocusIntent,
   resolveWebSessionVisibleTabId
@@ -36,6 +37,7 @@ function focusChatWhenListed(worktreeId: string, hostTabId: string): void {
   // A just-created worktree is not known yet; its own activation reveals it.
   if (useAppStore.getState().getKnownWorktreeById(worktreeId)) {
     revealWorkspaceSurface(useAppStore.getState(), worktreeId)
+    syncSidebarSpaceToActiveTarget()
   }
   // Read after the reveal, which can change the workspace's visible tab.
   const store = useAppStore.getState()
@@ -202,6 +204,7 @@ export function registerTerminalUiRoutingIpcBridge(unsubs: (() => void)[]): void
         const store = useAppStore.getState()
         endSidebarListKeyboardNavigation()
         revealWorkspaceSurface(store, worktreeId)
+        syncSidebarSpaceToActiveTarget()
         store.setActiveTab(tabId)
         if (ackPaneKeyOnSuccess || flashFocusedPane || scrollToBottomIfOutputSinceLastView) {
           activateTabAndFocusPane(tabId, leafId ?? null, {
@@ -249,6 +252,11 @@ export function registerTerminalUiRoutingIpcBridge(unsubs: (() => void)[]): void
                 structuredSession: { sessionId: chatSessionId, workspaceId: worktreeId }
               })
             )
+            .then((opened) => {
+              if (opened) {
+                syncSidebarSpaceToActiveTarget()
+              }
+            })
             .catch(() => {})
           return
         }
@@ -259,12 +267,18 @@ export function registerTerminalUiRoutingIpcBridge(unsubs: (() => void)[]): void
         if (browserTarget) {
           // Why: older/mobile fallback snapshots identify browser tabs by workspace id when no unified tab wrapper exists.
           revealWorkspaceSurface(store, worktreeId)
+          if (userInitiated) {
+            syncSidebarSpaceToActiveTarget()
+          }
           store.setActiveBrowserTab(browserTarget.workspaceId)
           store.setActiveTabType('browser', worktreeId)
         }
         return
       }
       revealWorkspaceSurface(store, worktreeId)
+      if (userInitiated) {
+        syncSidebarSpaceToActiveTarget()
+      }
       store.focusGroup(worktreeId, tab.groupId)
       store.activateTab(tab.id)
       if (tab.contentType === 'agent-session') {

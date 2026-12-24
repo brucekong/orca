@@ -331,7 +331,13 @@ export function BotCollapsedPreview({
                           onClick={() => openChat(fact.bot)}
                           onContextMenu={() => setOpenCardKey(null)}
                         >
-                          <BotAvatar bot={fact.bot} className="size-5 rounded-full text-2xs" />
+                          <BotAvatar
+                            bot={fact.bot}
+                            fullscreenFx
+                            working={signal === 'working'}
+                            expressionOverride={signal === 'attention' ? 'raise_hand' : undefined}
+                            className="size-5 rounded-full text-2xs"
+                          />
                           {signal === 'working' ? <BotPreviewWorkingRing /> : null}
                         </button>
                       </ContextMenuTrigger>

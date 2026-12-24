@@ -252,5 +252,14 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     searchKeywords: ['shortcut', 'editor', 'symbol', 'workspace', 'outline', 'jump', 'search'],
     // Why: editor-pane-only shortcut so Mod+T stays `tab.newTerminal` across the app.
     defaultBindings: platformBindings(['Mod+Shift+S'])
+  },
+  {
+    id: 'agentMonitor.toggle',
+    title: 'Toggle Agent Monitor & Quick Approval',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'global', 'agent', 'bot', 'approval', 'monitor', 'needs you'],
+    defaultBindings: platformBindings(['Mod+Shift+K']),
+    runsInChatPrompt: true
   }
 ]

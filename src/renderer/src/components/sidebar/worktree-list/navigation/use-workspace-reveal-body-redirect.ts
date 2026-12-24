@@ -7,13 +7,14 @@ import {
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { changedCollapsedGroupKeys } from '@/store/slices/ui/collapsed-group-toggle'
-import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
+import { subscribeAppStoreKeys, useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   isProjectOrPinnedSectionGroupKey,
   PROJECTS_SECTION_GROUP_KEY
 } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import { sidebarRevealTargetKey } from '../../../../../../shared/sidebar-list/sidebar-reveal-target'
 import { watchHeldRename } from './watch-pending-sidebar-rename'
+import { isPendingRevealOwnedOutsideProjects } from './pending-reveal-inputs'
 
 const requestKeys = [
   'pendingRevealWorktree',
@@ -144,4 +145,17 @@ export function useWorkspaceRevealBodyRedirect(agentsBodyShowing: boolean): void
       release()
     }
   }, [agentsBodyShowing, release])
+}
+
+export function useUnfoldProjectsSectionForPendingReveal(enabled: boolean): void {
+  const pendingRevealWorktree = useAppStoreKey('pendingRevealWorktree')
+  useEffect(() => {
+    if (
+      enabled &&
+      pendingRevealWorktree &&
+      !isPendingRevealOwnedOutsideProjects(pendingRevealWorktree)
+    ) {
+      appStoreActions.toggleCollapsedGroup(PROJECTS_SECTION_GROUP_KEY)
+    }
+  }, [enabled, pendingRevealWorktree])
 }

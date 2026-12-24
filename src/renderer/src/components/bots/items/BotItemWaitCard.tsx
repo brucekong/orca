@@ -48,7 +48,7 @@ export function BotItemWaitCard({
           <BotAvatarTile
             src={null}
             fallback={<BotItemStatusIcon status="waiting" />}
-            className="size-5 rounded"
+            className="size-[22px] rounded"
           />
         )
       }

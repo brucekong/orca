@@ -1,4 +1,5 @@
 import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
+import { MoveBotToSpaceContextMenuItem } from '@/components/sidebar/spaces/MoveToSpaceMenu'
 import { MoveToBotFolder } from './BotFolderMenu'
 import React from 'react'
 import {
@@ -51,6 +52,7 @@ import { folderWorkspaceKey } from '../../../../shared/workspace/identity/worksp
 import { formatBotClaimRefusal } from '@/runtime/window-ownership/window-ownership-toast-labels'
 import { copyPathText } from '@/lib/clipboard/copy-path-text'
 import { botErrorMessage } from './bot-presentation'
+import { BotNomiContextMenuItems } from './BotNomiContextMenuItems'
 import { openBotSettings } from './bot-settings-open'
 import { useBotGroupDelete } from './use-bot-group-delete'
 import { useDeleteBot } from './use-delete-bot'
@@ -179,6 +181,7 @@ function BotSidebarRowMenuItems({
         {t('bots.row.rename', 'Rename')}
       </ContextMenuItem>
       <MoveToBotFolder keys={[entryKey]} />
+      <MoveBotToSpaceContextMenuItem botKey={entryKey} />
       {menuItems}
       <ContextMenuItem disabled={actionsDisabled} onSelect={toggleUnread}>
         {isUnread ? <BellOff className="size-3.5" /> : <Bell className="size-3.5" />}
@@ -224,6 +227,7 @@ export function BotRowMenuItems({
         <Settings className="size-3.5" />
         {t('bots.row.settings', 'Bot settings…')}
       </ContextMenuItem>
+      <BotNomiContextMenuItems bot={bot} disabled={offline} />
       {onShare ? (
         <ContextMenuItem disabled={offline} onSelect={onShare}>
           <UserPlus className="size-3.5" />

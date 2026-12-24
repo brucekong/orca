@@ -1,3 +1,4 @@
+import { isHistoryRecordingSuppressed } from '@/store/slices/ui/workspace-navigation-history-suppression'
 import { useAppStore } from '@/store/index'
 import { workspaceHasSleepingAgentSessions } from '@/lib/workspace/activation/worktree-agent-activation-gate'
 import { resumeSleepingAgentSessionsForWorktree } from '@/lib/agent-session/resume/resume-sleeping-agent-session'
@@ -95,7 +96,11 @@ export function activateAndRevealFolderWorkspaceWithOutcome(
     noteUserWorkspaceOpen(workspaceKey, opts?.navigationIntent)
   } else {
     markVisited(state, workspaceKey, previousActive, opts?.executionHostId, opts?.navigationIntent)
-    if (!state.isNavigatingHistory) {
+    if (
+      !state.isNavigatingHistory &&
+      !isHistoryRecordingSuppressed() &&
+      opts?.recordHistory !== false
+    ) {
       state.recordWorktreeVisit(workspaceKey)
     }
   }

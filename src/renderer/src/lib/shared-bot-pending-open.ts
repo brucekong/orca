@@ -24,6 +24,7 @@ export type BotHomeOpenOptions = {
   draft?: string
   current?: () => boolean
   rpc?: Parameters<typeof callRuntimeRpc>[3]
+  recordHistory?: boolean
 }
 
 export type SharedBotPendingOpen = { hostId: ExecutionHostId; botId: string }

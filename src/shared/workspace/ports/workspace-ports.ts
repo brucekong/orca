@@ -100,3 +100,12 @@ export type WorkspacePortHostKillRequest = {
   pid: number
   port: number
 }
+
+export type WorkspacePortFindFreeRequest = {
+  basePort?: number
+  excludePorts?: number[]
+}
+
+export type WorkspacePortFindFreeResult = {
+  port: number
+}

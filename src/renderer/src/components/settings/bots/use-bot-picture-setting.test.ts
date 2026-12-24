@@ -46,6 +46,7 @@ function bot(overrides: Partial<Bot> = {}): Bot {
     name: 'Scout',
     avatar: mascotAvatar(A),
     avatarColor: null,
+    nomiConfig: null,
     ...overrides
   } as Bot
 }

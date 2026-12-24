@@ -4,6 +4,7 @@ import type React from 'react'
 import { LayoutTemplate, Search } from 'lucide-react'
 import { flushSync } from 'react-dom'
 import { CommandItem, CommandList } from '@/components/ui/command'
+import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import { cn } from '@/lib/class-names'
 import { PaletteCreateWorktreeRow } from '@/components/cmd-j/PaletteCreateWorktreeRow'
 import type { PaletteListEntry } from '../worktree-jump-palette-model'
@@ -92,7 +93,7 @@ export function WorktreeJumpPaletteEntry({
             expandedRows.slice(0, hintIndex).findLast(enabled)
           if (target?.dataset.value) {
             controller.selectExplicitly(target.dataset.value)
-            target.scrollIntoView({ block: 'nearest' })
+            target.scrollIntoView({ block: 'nearest', behavior: motionSafeScrollBehavior('smooth') })
           }
           controller.inputRef.current?.focus()
         }}

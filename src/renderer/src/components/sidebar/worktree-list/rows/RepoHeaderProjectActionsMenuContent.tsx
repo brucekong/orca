@@ -33,6 +33,7 @@ import {
   effectiveExternalWorktreeVisibility,
   isLegacyRepoForExternalWorktreeVisibility
 } from '../../../../../../shared/worktree/visibility/external-worktree-visibility'
+import { MoveRepoToSpaceDropdownMenuItem } from '../../spaces/MoveToSpaceMenu'
 import { setProjectHidden } from '../../hidden-projects/set-project-hidden'
 import { stopRepoHeaderMenuEvent } from './header-event-guards'
 import type { RepoHeaderProjectActions } from './repo-header-project-actions'
@@ -116,6 +117,7 @@ export function RepoHeaderProjectActionsMenuContent({
         <FolderTree className="size-3.5" />
         {t('auto.components.sidebar.WorktreeList.cbfd565f83', 'New group from project')}
       </DropdownMenuItem>
+      <MoveRepoToSpaceDropdownMenuItem repoId={repo.id} />
       {projectGroups.length > 0 ? (
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>

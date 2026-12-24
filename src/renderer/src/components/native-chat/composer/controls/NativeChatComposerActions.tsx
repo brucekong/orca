@@ -1,5 +1,6 @@
 import { NativeChatComposerDraftNotSavedIcon } from '../../drafts/NativeChatComposerDraftNotSavedIcon'
 import { NativeChatRoomContext } from '../../native-chat-room-context'
+import { NativeChatBotLauncherContext } from '../../../bots/npm-launcher/bot-npm-launcher-context'
 import { memo, useContext } from 'react'
 import { ArrowUp, CircleStop, CornerDownRight, ListEnd, Loader2, Save, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -118,6 +119,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
     editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
   const room = useContext(NativeChatRoomContext)
   const roomReplies = room?.replies
+  const botNpmLauncher = useContext(NativeChatBotLauncherContext)
   const mode = useNativeChatPlanMode({
     surface: sessionOptionsSurface,
     snapshot: sessionOptionsSnapshot,
@@ -228,6 +230,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
   const left: NativeChatComposerControl[] = [
     { id: 'attach', priority: 6, content: attach },
     ...(roomReplies ? [{ id: 'room-replies', priority: 6, content: roomReplies }] : []),
+    ...(botNpmLauncher ? [{ id: 'worktree-scripts', priority: 5, content: botNpmLauncher }] : []),
     {
       id: 'permissions',
       priority: 5,

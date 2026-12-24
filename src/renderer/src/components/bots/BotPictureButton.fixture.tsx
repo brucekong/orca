@@ -69,6 +69,8 @@ function Picture({
     pickColor: setColor,
     outfit: null,
     pickOutfit: () => {},
+    nomiConfig: null,
+    pickNomi: () => {},
     beginIntake: () => () => {}
   }
   return (

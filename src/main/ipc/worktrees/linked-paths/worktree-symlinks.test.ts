@@ -53,6 +53,22 @@ describe('createWorktreeSharedPaths', () => {
     writeFileSync(join(worktree, 'node_modules', 'installed'), 'SHARED\n')
     expect(readFileSync(join(primary, 'node_modules', 'installed'), 'utf8')).toBe('SHARED\n')
   })
+
+  posixIt(
+    'creates a symlink rather than an APFS clone on darwin and preserves existing targets',
+    async () => {
+      mkdirSync(join(primary, 'node_modules'))
+      await createWorktreeSharedPaths(primary, worktree, ['node_modules'], { platform: 'darwin' })
+      expect(lstatSync(join(worktree, 'node_modules')).isSymbolicLink()).toBe(true)
+
+      const secondWorktree = join(root, 'worktree-existing')
+      mkdirSync(join(secondWorktree, 'node_modules'), { recursive: true })
+      await createWorktreeSharedPaths(primary, secondWorktree, ['node_modules'], {
+        platform: 'darwin'
+      })
+      expect(lstatSync(join(secondWorktree, 'node_modules')).isSymbolicLink()).toBe(false)
+    }
+  )
 })
 
 describe('createWorktreeCopiedPaths', () => {

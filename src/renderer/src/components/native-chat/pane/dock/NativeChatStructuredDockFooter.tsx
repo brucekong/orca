@@ -1,4 +1,8 @@
-import type { RefObject } from 'react'
+import { useMemo, type RefObject } from 'react'
+import { BotNpmLauncherControl } from '@/components/bots/npm-launcher/BotNpmLauncherControl'
+import { BotNpmLauncherStatusBar } from '@/components/bots/npm-launcher/BotNpmLauncherStatusBar'
+import { NativeChatBotLauncherContext } from '@/components/bots/npm-launcher/bot-npm-launcher-context'
+import type { Bot } from '../../../../../../shared/bot-types'
 import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
 import { NativeChatComposer } from '../../composer/NativeChatComposer'
 import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
@@ -21,7 +25,8 @@ export function NativeChatStructuredDockFooter({
   steerHead,
   transport,
   notices,
-  messages
+  messages,
+  bot = null
 }: {
   pane: Omit<NativeChatStructuredViewProps, 'mode'>
   paneKey: string
@@ -36,26 +41,31 @@ export function NativeChatStructuredDockFooter({
   transport: ComposerProps['structuredTransport']
   notices: ComposerProps['notices']
   messages: NonNullable<ComposerProps['recallSource']>['messages']
+  bot?: Bot | null
 }): React.JSX.Element {
+  const launcherControl = useMemo(() => (bot ? <BotNpmLauncherControl bot={bot} /> : null), [bot])
   return (
     <>
       <NativeChatDockStandaloneJoinedCardSlot />
       {composerShown && <NativeChatInstallSlot install={install} inCard={setupFailedInCard} />}
+      {composerShown ? <BotNpmLauncherStatusBar bot={bot} /> : null}
       {composerShown ? (
-        <NativeChatComposer
-          ref={composerRef}
-          terminalTabId={pane.tabId}
-          paneKey={paneKey}
-          draftScopeKey={structuredAgentSessionDraftScopeKey(pane.sessionId)}
-          targetPtyId={null}
-          agent={pane.agent}
-          {...composerStopControls}
-          unavailableHint={install.unavailableHint}
-          steerHead={steerHead}
-          structuredTransport={transport}
-          notices={notices}
-          recallSource={{ messages, withoutImageMarkers: true }}
-        />
+        <NativeChatBotLauncherContext.Provider value={launcherControl}>
+          <NativeChatComposer
+            ref={composerRef}
+            terminalTabId={pane.tabId}
+            paneKey={paneKey}
+            draftScopeKey={structuredAgentSessionDraftScopeKey(pane.sessionId)}
+            targetPtyId={null}
+            agent={pane.agent}
+            {...composerStopControls}
+            unavailableHint={install.unavailableHint}
+            steerHead={steerHead}
+            structuredTransport={transport}
+            notices={notices}
+            recallSource={{ messages, withoutImageMarkers: true }}
+          />
+        </NativeChatBotLauncherContext.Provider>
       ) : null}
     </>
   )

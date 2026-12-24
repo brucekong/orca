@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Server } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { openBotWorkspace, updateBot } from '@/lib/bot-catalog'
@@ -129,11 +129,26 @@ export function BotRow({
     openBotFromSidebar(bot, onOpen)
   }
   const { sharing, setSharing, sharingOffered } = useBotPanelSharing()
+  const [rowHovered, setRowHovered] = useState(false)
+  const nomiExpressionOverride =
+    !isMarker && !offline && (status === 'permission' || live === 'permission')
+      ? 'raise_hand'
+      : undefined
   return (
     <>
       <BotSidebarRow
         entryKey={purposeKey}
-        avatar={<BotAvatar bot={bot} className="size-8 rounded-md text-sm" />}
+        avatar={
+          <BotAvatar
+            bot={bot}
+            fullscreenFx
+            hovered={rowHovered}
+            working={!isMarker && (working || live === 'working')}
+            expressionOverride={nomiExpressionOverride}
+            className="size-8 rounded-md text-sm"
+          />
+        }
+        onHoverChange={setRowHovered}
         name={bot.name}
         nameMark={shareLine ? <BotShareMark line={shareLine} /> : null}
         windowBadge={

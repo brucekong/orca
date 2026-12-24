@@ -24,6 +24,8 @@ const STATIC_TITLE_COPY = {
   'app.settings': () => translate('keybindings.title.e316152321', 'Open settings'),
   'app.forceReload': () => translate('keybindings.title.8a1982d598', 'Force reload'),
   'worktree.palette': () => translate('keybindings.title.worktreePalette', 'Search everything'),
+  'agentMonitor.toggle': () =>
+    translate('keybindings.title.agentMonitorToggle', 'Toggle Agent Monitor & Quick Approval'),
   'worktree.navigateUp': () =>
     translate('keybindings.title.worktreeNavigateUp', 'Previous worktree'),
   'worktree.navigateDown': () =>

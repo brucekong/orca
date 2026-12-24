@@ -24,6 +24,7 @@ import {
   resolvePendingWorktreeRevealTarget as resolveWorktree,
   type PendingSidebarRevealArgs
 } from './pending-reveal-inputs'
+import { useIsPanelSidebarSpaceActive } from '@/components/sidebar/spaces/sidebar-space-panel-context'
 import { appStoreActions } from '@/store/actions'
 
 type RevealRequest = NonNullable<
@@ -50,9 +51,10 @@ export function usePendingSidebarReveal(
     }
   })
 
+  const isActiveSpacePanel = useIsPanelSidebarSpaceActive()
   const {
-    pendingRevealWorktree,
-    pendingRevealSidebarRow,
+    pendingRevealWorktree: rawPendingRevealWorktree,
+    pendingRevealSidebarRow: rawPendingRevealSidebarRow,
     clearPendingRevealWorktreeId,
     clearPendingRevealSidebarRow,
     renderRows,
@@ -63,6 +65,8 @@ export function usePendingSidebarReveal(
     markRevealScroll,
     pinnedDisplayPolicy
   } = args
+  const pendingRevealWorktree = isActiveSpacePanel ? rawPendingRevealWorktree : null
+  const pendingRevealSidebarRow = isActiveSpacePanel ? rawPendingRevealSidebarRow : null
 
   useLayoutEffect(() => {
     if (!pendingRevealWorktree?.beginRename) {

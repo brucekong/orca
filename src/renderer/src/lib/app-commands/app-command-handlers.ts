@@ -23,13 +23,10 @@ import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime
 import type { usePluginCommands } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
 import { openPluginsFromShortcut } from '@/components/app-rail/open-plugins-shortcut'
+import { toggleAgentMonitorOverlay } from '@/components/agent-monitor/agent-monitor-overlay-state'
 import { resolveActiveTabRenameTarget } from './active-tab-rename-target'
 import { createPluginsSettingsShortcutHandler } from './plugin-settings-shortcut-handler'
-import type {
-  KeybindingActionId,
-  KeybindingContext,
-  PhysicalModifierToken
-} from '../../../../shared/keybindings/types'
+import type { KeybindingActionId, KeybindingContext, PhysicalModifierToken } from '../../../../shared/keybindings/types'
 import { shortcutPlatform } from '../../app-shell/chrome/app-window-chrome'
 import '../../hooks/app-commands/use-app-shortcut-actions'
 import type { useAppShortcutActions } from '../../hooks/app-commands/use-app-shortcut-actions'
@@ -160,6 +157,7 @@ export function createAppCommandHandlers(
           }
         })
     ],
+    ['agentMonitor.toggle', () => claim('agentMonitor.toggle', toggleAgentMonitorOverlay)],
     [
       'sidebar.sleepingWorkspaces.toggle',
       () =>

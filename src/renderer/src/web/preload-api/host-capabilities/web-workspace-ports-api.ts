@@ -18,6 +18,7 @@ export function createWebWorkspacePortsApi(): Partial<PreloadApi> {
           reason: 'Workspace port management is unavailable for browser-local workspaces.'
         }),
       probePage: () => Promise.resolve({ kind: 'not-page' }),
+      findFreePort: (args) => Promise.resolve({ port: args?.basePort ?? 3000 }),
       onAdvertisedUrlChanged: () => noopUnsubscribe
     }
   }

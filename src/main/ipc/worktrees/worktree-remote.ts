@@ -184,7 +184,10 @@ import {
 } from './linked-paths/worktree-symlinks'
 import { formatWorktreeIncludeCopyWarning } from './linked-paths/worktree-include-copy-budget'
 import { resolveWorktreeIncludePaths } from '../../git/worktrees/content-paths/worktree-include-file'
-import { resolveWorktreeSharedDirectories } from '../../git/worktrees/content-paths/worktree-shared-directories'
+import {
+  omitIncludedDefaultSharedDirectories,
+  resolveWorktreeSharedDirectories
+} from '../../git/worktrees/content-paths/worktree-shared-directories'
 import { normalizeSparseDirectories } from '../repos/sparse-checkout-directories'
 import { attributedSparsePresetId } from '../repos/sparse-preset-attribution'
 import {
@@ -2075,17 +2078,27 @@ async function performLocalWorktreeCreate(
   }
 
   // Repo shared directories supplement user settings so teammates inherit project configuration (#10451).
-  const [sharedDirectories, includePaths] = await Promise.all([
+  const [resolvedSharedDirectories, includePaths] = await Promise.all([
     timing.time('resolve_shared_directories', () =>
-      resolveWorktreeSharedDirectories(repo.path, localWorktreeGitOptions)
+      resolveWorktreeSharedDirectories(repo.path, {
+        ...localWorktreeGitOptions,
+        symlinkPaths: repo.symlinkPaths
+      })
     ),
     timing.time('resolve_worktreeinclude', () =>
       resolveWorktreeIncludePaths(repo.path, localWorktreeGitOptions)
     )
   ])
+  const sharedDirectories = await omitIncludedDefaultSharedDirectories(
+    repo.path,
+    resolvedSharedDirectories,
+    includePaths
+  )
   if (sharedDirectories.length > 0) {
     await timing.time('create_shared_directories', async () => {
-      await createWorktreeSharedPaths(repo.path, created.path, sharedDirectories)
+      await createWorktreeSharedPaths(repo.path, created.path, sharedDirectories, {
+        gitOptions: localWorktreeGitOptions
+      })
     })
   }
 

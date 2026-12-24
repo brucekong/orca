@@ -84,11 +84,16 @@ export function NativeChatWorkingStatus({
     'components.native-chat.status.toggleDetails',
     NATIVE_CHAT_TURN_STATUS_COPY.toggleDetails
   )
+  const active = workedSeconds == null && !pendingLabel
   const identity = bot ? (
     <span role="img" aria-label={bot.name} className={cn('shrink-0', !bot.showName && 'mr-1')}>
       <BotAvatarTile
-        src={bot.src}
-        outfit={bot.outfit}
+        src={bot.nomiConfig ? null : bot.src}
+        outfit={bot.nomiConfig ? null : bot.outfit}
+        nomiConfig={bot.nomiConfig}
+        working={active}
+        workIdentity={bot.id ? `bot:${bot.id}` : undefined}
+        workStartedAt={startedAt}
         fallback={bot.fallback}
         className="size-6 text-xs @max-[18em]/turn:size-5"
       />
@@ -111,7 +116,6 @@ export function NativeChatWorkingStatus({
         className="ms-0 size-3.5 text-current group-hover/timeline-row:text-current"
       />
     ) : null
-  const active = workedSeconds == null && !pendingLabel
   const content = bot?.showName ? (
     <>
       <span className="flex min-w-0 items-center gap-2 @max-[18em]/turn:gap-1">

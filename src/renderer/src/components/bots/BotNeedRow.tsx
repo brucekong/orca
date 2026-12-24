@@ -140,7 +140,7 @@ export function NeedRow({
       <span className="flex h-5 w-4 shrink-0 items-center justify-center">
         <NeedGlyph kind={kind} />
       </span>
-      {face ? <BotItemRowFace bot={face} /> : null}
+      {face ? <BotItemRowFace bot={face} needsYou={kind !== 'stopped'} /> : null}
       <BotRowHoverCard card={card}>
         {action ? (
           <button

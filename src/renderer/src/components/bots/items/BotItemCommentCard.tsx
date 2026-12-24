@@ -156,7 +156,7 @@ export function BotItemCommentCard({
       ref={article}
       avatar={
         showSender && name !== undefined ? (
-          <BotItemActorAvatar bot={bot} actor={event.actor} name={name} />
+          <BotItemActorAvatar bot={bot} actor={event.actor} name={name} needsYou={waiting} />
         ) : undefined
       }
       name={name}

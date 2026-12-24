@@ -23,6 +23,7 @@ import {
 } from '../bot-types'
 import { SettableBotAvatar } from './bot-avatar-params'
 import { BotAvatarColorSchema } from '../bots/bot-avatar-color'
+import { BotNomiConfigSchema } from '../bots/bot-nomi-config'
 import { BotStoredOutfitSchema } from '../bots/bot-avatar-outfit'
 import { HANDED_WORKSPACES_MAX, HandedWorkspaceSchema } from '../bots/bot-made-for-workspaces'
 import { BotProposalSchema, BotProposalSeedSchema } from '../bots/bot-proposal'
@@ -62,6 +63,8 @@ export const BotCreate = lazyZodSchema(() =>
     avatarColor: BotAvatarColorSchema.optional(),
     /** Absent, the mascot wears nothing. Any well-formed id, so a newer client's outfit is kept for it. */
     avatarOutfit: BotStoredOutfitSchema.optional(),
+    /** Optional NOMI Canvas avatar configuration. */
+    nomiConfig: BotNomiConfigSchema.optional(),
     /** Optional bound Project id; absent keeps the bot as a standalone folder bot. */
     projectId: z.string().min(1).max(256).optional(),
     /** Workspaces the owner made it for: its first turn offers to take them over. */
@@ -186,6 +189,8 @@ export const BotUpdate = lazyZodSchema(() =>
         avatarColor: BotAvatarColorSchema.nullable().optional(),
         /** null takes the outfit off; any well-formed id is kept, as on create. */
         avatarOutfit: BotStoredOutfitSchema.nullable().optional(),
+        /** null clears the NOMI avatar and restores the standard avatar. */
+        nomiConfig: BotNomiConfigSchema.nullable().optional(),
         paused: z.boolean().optional(),
         sidebarOrder: z.number().int().nonnegative().optional(),
         /** null clears the override. */

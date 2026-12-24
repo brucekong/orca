@@ -697,6 +697,17 @@ module.exports = {
         'History swipe lift monitor',
         context.packager
       )
+      const trackpadPhaseAddon = buildMacNativeAddon(
+        resourcesDir,
+        architecture,
+        'macos-trackpad-phase',
+        'orca_trackpad_phase.node'
+      )
+      await signMacStandaloneHelper(
+        trackpadPhaseAddon,
+        'Trackpad scroll phase monitor',
+        context.packager
+      )
       const version = context.packager.appInfo.version
       let commit = process.env.ORCA_BUILD_COMMIT || process.env.GITHUB_SHA || 'unknown'
       if (commit === 'unknown') {
