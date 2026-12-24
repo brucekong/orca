@@ -213,7 +213,7 @@ export function AppWorkspaceShell(props: {
               <div
                 className="flex items-center shrink-0 mr-2"
                 // Why: a rail page lays the left segment out as Workspaces does for the saved state, so Back/Forward
-                // keep their x across the switch; untinted, because the list itself is not on screen.
+                // keep their x across the switch.
                 style={
                   layout.listHiddenByRailPage && layout.savedSidebarOpen
                     ? {
@@ -254,6 +254,15 @@ export function AppWorkspaceShell(props: {
                 ) : null}
                 {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
                 <div className="relative flex flex-1 min-w-0 min-h-0 overflow-clip">
+                  {/* Use the window edge and account for the open header's bottom border. */}
+                  {showsFloatingRightSidebarToggle(layout) && (
+                    <div
+                      data-window-controls-inset=""
+                      className="fixed top-0 right-(--window-controls-width) z-10 flex h-(--app-header-height) items-center pb-px right-sidebar-header-no-drag"
+                    >
+                      <RightSidebarToggle />
+                    </div>
+                  )}
                   <div
                     ref={pageColumnRef}
                     data-app-page-column=""

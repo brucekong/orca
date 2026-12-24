@@ -6,7 +6,9 @@ import { observeJiraImageHostStatus } from '@/runtime/jira/runtime-jira-image-ca
 import { observeRuntimeHostStatusForPendingRemovals } from '@/store/repos/pending-runtime-repo-removal-replay'
 import type { RuntimeHostStatusSnapshot } from '../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
+import { registerWorktreeActivationIpcBridge } from './workspace-catalog/worktree-activation-ipc-bridge'
 import { startWindowOwnershipClientSync } from '@/lib/workspace/ownership/window-ownership-client'
+import { applyOwnershipSnapshot } from '@/runtime/window-ownership/arriving-folds'
 import { installWindowOwnershipSelectionSync } from '@/runtime/window-ownership/window-ownership-selection-sync'
 import { registerWindowOwnershipMovedToast } from '@/runtime/window-ownership/window-ownership-moved-toast'
 import { installMainWindowViewRoutingListener } from '@/runtime/window-ownership/open-app-view-in-main-window'
@@ -16,7 +18,6 @@ import {
   installBotOpenRoutingListener,
   installWindowOwnershipAgentLaunchListener
 } from '@/runtime/window-ownership/window-ownership-routed-listeners'
-import * as tabReveal from '@/runtime/window-ownership/window-ownership-tab-reveal'
 import { emitBotsChangedWindowEvent } from '@/lib/bots-changed-window-event'
 import { emitPeerMailReturnedWindowEvent } from '@/lib/peer-mail-returned-window-event'
 import { emitMcpServersChangedWindowEvent } from '@/lib/mcp-servers-changed-window-event'
@@ -209,7 +210,7 @@ export function installAppLifetimeIpcEvents(): () => void {
   registerWorkspaceShortcutIpcBridge(unsubs)
   registerOsMarkdownFileOpenBridge(unsubs)
   registerBotDeepLinkIpcBridge(unsubs)
-  startWindowOwnershipClientSync(unsubs)
+  startWindowOwnershipClientSync(unsubs, applyOwnershipSnapshot)
   installWindowOwnershipSelectionSync(unsubs)
   registerWindowOwnershipMovedToast(unsubs)
   installMainWindowViewRoutingListener(unsubs)
@@ -218,7 +219,7 @@ export function installAppLifetimeIpcEvents(): () => void {
   installWindowOwnershipCreatedElsewhereToast(unsubs)
   installWindowOwnershipAgentLaunchListener(unsubs)
   installSidebarSpacesTargetSync(unsubs)
-  registerActivateWorktreeIpcBridge(unsubs, worktreeRuntime, tabReveal)
+  registerWorktreeActivationIpcBridge(unsubs, worktreeRuntime)
 
   registerTerminalPresentationIpcBridge(unsubs)
   registerTerminalTabMountIpcBridge(unsubs)

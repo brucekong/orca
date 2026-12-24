@@ -220,11 +220,8 @@ export function useBotsSidebarReveal(
       }
       beforeRevealRef.current()
       const store = useAppStore.getState()
-      const plan = planBotsRevealTarget(
-        target,
-        entriesRef.current,
-        keyboardBot ? store.collapsedGroups : undefined
-      )
+      const folds = keyboardBot ? store.collapsedGroups : undefined
+      const plan = planBotsRevealTarget(target, entriesRef.current, folds, detail?.keepFolds)
       for (const key of plan.toUnfold) {
         if (store.collapsedGroups.has(key)) {
           store.toggleCollapsedGroup(key)
@@ -235,6 +232,7 @@ export function useBotsSidebarReveal(
       const next: BotsRevealRequest = {
         target: plan.target,
         nonce: nonceRef.current,
+        keepFolds: detail?.keepFolds,
         beginRename:
           plan.homeOwned &&
           (detail as { beginRename?: boolean } | undefined)?.beginRename === true &&

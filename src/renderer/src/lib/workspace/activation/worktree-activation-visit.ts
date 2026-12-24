@@ -87,11 +87,12 @@ export function buildActivationStateTransition(
     stampsVisit: boolean
     nextHostId: ExecutionHostId | null
     recordHistory?: boolean
+    preferredActiveUnifiedTabId?: string
   }
 ): { stateTransition: ActiveWorktreeStateTransition } | undefined {
-  const { stampsVisit, nextHostId, recordHistory = true } = args
+  const { stampsVisit, nextHostId, recordHistory = true, preferredActiveUnifiedTabId } = args
   const repoId = args.repoId === state.activeRepoId ? null : args.repoId
-  if (repoId === null && !stampsVisit) {
+  if (repoId === null && !stampsVisit && preferredActiveUnifiedTabId === undefined) {
     return undefined
   }
   const previousActive = readPreviousActive(state)
@@ -101,6 +102,7 @@ export function buildActivationStateTransition(
   return {
     stateTransition: (current) => ({
       activate: true,
+      ...(preferredActiveUnifiedTabId ? { preferredActiveUnifiedTabId } : {}),
       patch: {
         ...(repoId !== null ? { activeRepoId: repoId } : {}),
         ...(stampsVisit

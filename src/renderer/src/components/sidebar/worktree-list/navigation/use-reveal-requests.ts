@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
+import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   SCROLL_TO_CURRENT_WORKSPACE_REVEAL_REQUEST_EVENT,
@@ -22,10 +23,8 @@ import { useIsPanelSidebarSpaceActive } from '@/components/sidebar/spaces/sideba
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { runWithFinally } from '@/lib/run-with-finally'
 
-const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
-
 function isHiddenByBotFilter(worktree: Worktree): boolean {
-  return readBotHiddenWorktreeIdentities(getAppStoreState(), readRuntimeStatuses()).has(
+  return readBotHiddenWorktreeIdentities(useAppStore.getState(), readRuntimeStatuses()).has(
     getWorktreeHostIdentity(worktree)
   )
 }
@@ -70,7 +69,7 @@ export function useSidebarRevealRequests(args: {
     hasFilters,
     revealWorkspaceFilters
   } = args
-  const { setGroupBy, revealSidebarRow, revealWorktreeInSidebar } = getAppStoreState()
+  const { setGroupBy, revealSidebarRow, revealWorktreeInSidebar } = appStoreActions
   const pendingRevealSidebarRow = useAppStoreKey('pendingRevealSidebarRow')
   const confirm = useConfirmationDialog()
   const confirmationPending = useRef(false)

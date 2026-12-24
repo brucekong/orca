@@ -5,12 +5,12 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import SidebarHeader from './chrome/SidebarHeader'
 import SidebarNav from './chrome/SidebarNav'
 import { ScopedWindowSidebarHost } from './chrome/TabWindowSidebarHost'
+import { SecondarySidebarContent } from './chrome/SecondarySidebarContent'
 import { SidebarResizeSeam } from './chrome/SidebarResizeSeam'
 export { WORKTREE_SIDEBAR_RESIZE_HANDLE_CLASS_NAME } from './chrome/SidebarResizeSeam'
 import {
-  isBotWindow,
   isProjectWindow,
-  isSingleWorkspaceWindow,
+  isSecondarySidebarWindow,
   isTabWindow,
   useCurrentWindowProjectClaim
 } from '@/lib/workspace/ownership/window-ownership-client'
@@ -33,12 +33,8 @@ import {
 } from './worktree-list/navigation/use-workspace-reveal-body-redirect'
 import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
-import {
-  AgentDashboardSidebarHost,
-  MainSidebarBotsSection,
-  SidebarBotsSection
-} from './sidebar-lazy-sections'
-import { LoadingMarker, SidebarLoadingBoundary, SidebarLoadingStatus } from './SidebarLoadingStatus'
+import { AgentDashboardSidebarHost, MainSidebarBotsSection } from './sidebar-lazy-sections'
+import { LoadingMarker, SidebarLoadingBoundary } from './SidebarLoadingStatus'
 import { SidebarActivityBody, ThreadsSection, useActivityFolds } from './sidebar-activity-body'
 import { LocalGitToolchainScanBanner } from '../repo/toolchain/LocalGitToolchainScanBanner'
 import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
@@ -89,10 +85,9 @@ function Sidebar({
   const settings = useAppStoreKey('settings')
   const projectScoped = isProjectWindow()
   const projectClaim = useCurrentWindowProjectClaim()
-  const botScoped = isBotWindow()
+  const secondarySidebar = isSecondarySidebarWindow()
   const tabWindow = isTabWindow()
-  const workspaceScoped = isSingleWorkspaceWindow()
-  const setScoped = projectScoped || botScoped || workspaceScoped
+  const setScoped = projectScoped || secondarySidebar || tabWindow
   const sidebarBody = useAppStoreKey('sidebarBody', (s) =>
     setScoped ? 'workspaces' : (s ?? 'workspaces')
   )
@@ -324,38 +319,46 @@ function Sidebar({
           {(rowsMounted || threadsEnabled) && (
             <>
               <SidebarSectionDragArea sidebarStyle={leftSidebarStyle}>
-                {botScoped || workspaceScoped || projectScoped ? (
+                {secondarySidebar ? (
                   <SidebarContentViewport>
-                    {botScoped ? (
-                      <SidebarBotsSection.WithFallback
-                        fallback={<SidebarLoadingStatus section="bots" />}
-                        onOpenBot={closeWorkspaceBoard}
-                        windowScoped
-                      />
-                    ) : (
-                      <ScopedWindowSidebarHost
-                        visible={sidebarOpen}
-                        isTab={tabWindow}
-                        projectRepoId={projectClaim?.repoId}
-                        onOpenBot={closeWorkspaceBoard}
-                        worktreeScrollOffsetRef={worktreeScrollOffsetRef}
-                        worktreeScrollAnchorRef={worktreeScrollAnchorRef}
-                        workspaceBoardOpen={workspaceBoardOpen}
-                        onWorktreeCardClick={closeWorkspaceBoard}
-                        onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
-                        onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
-                        onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
-                        onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
-                        projectsCollapseTarget={collapseTarget}
-                        onProjectsCollapseTargetChange={setCollapseTarget}
-                      />
-                    )}
+                    <SecondarySidebarContent
+                      visible={sidebarOpen}
+                      onOpenBot={closeWorkspaceBoard}
+                      worktreeScrollOffsetRef={worktreeScrollOffsetRef}
+                      worktreeScrollAnchorRef={worktreeScrollAnchorRef}
+                      workspaceBoardOpen={workspaceBoardOpen}
+                      onWorktreeCardClick={closeWorkspaceBoard}
+                      onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
+                      onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
+                      onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
+                      onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
+                      projectsCollapseTarget={collapseTarget}
+                      onProjectsCollapseTargetChange={setCollapseTarget}
+                    />
+                  </SidebarContentViewport>
+                ) : tabWindow || projectScoped ? (
+                  <SidebarContentViewport>
+                    <ScopedWindowSidebarHost
+                      visible={sidebarOpen}
+                      isTab={tabWindow}
+                      projectRepoId={projectClaim?.repoId}
+                      onOpenBot={closeWorkspaceBoard}
+                      worktreeScrollOffsetRef={worktreeScrollOffsetRef}
+                      worktreeScrollAnchorRef={worktreeScrollAnchorRef}
+                      workspaceBoardOpen={workspaceBoardOpen}
+                      onWorktreeCardClick={closeWorkspaceBoard}
+                      onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
+                      onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
+                      onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
+                      onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
+                      projectsCollapseTarget={collapseTarget}
+                      onProjectsCollapseTargetChange={setCollapseTarget}
+                    />
                   </SidebarContentViewport>
                 ) : (
                   <>
                     {!rowsMounted || (activityInbox && sidebarBody === 'agents') ? null : (
                       <SidebarNav
-                        projectScoped={false}
                         searchAccessory={
                           bellBySearch ? (
                             <SidebarHeader

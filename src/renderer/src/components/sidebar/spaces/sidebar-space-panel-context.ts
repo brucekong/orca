@@ -99,18 +99,12 @@ export function subscribeTrackpadScrollPhase(
   }
 }
 
-export function useSpaceBots(
-  bots: readonly Bot[],
-  groups: readonly BotGroup[],
-  folderWorkspaces: readonly FolderWorkspace[],
+export function useSpaceBots<T extends { id: string }>(
+  allEntries: readonly T[],
   enabled: boolean
-) {
+): readonly T[] {
   const activeSpace = usePanelSidebarSpace()
   const { spaces } = useSidebarSpaces()
-  const allEntries = useMemo(
-    () => getHostKeyedBotSidebarEntries(bots, groups, folderWorkspaces),
-    [bots, groups, folderWorkspaces]
-  )
   return useMemo(() => {
     if (!enabled) {
       return allEntries

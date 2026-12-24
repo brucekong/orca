@@ -111,6 +111,7 @@ export function usePendingSidebarReveal(
       supersedeVirtualizedScrollAnchorRestore(current.scrollRef.current)
       if (
         !request.rowKey &&
+        !request.keepFolds &&
         current.agentSendTargetWorktreeId !== worktreeId &&
         !isPendingRevealOwnedOutsideProjects(request)
       ) {
@@ -164,7 +165,15 @@ export function usePendingSidebarReveal(
         finish(isPendingBotsReveal(pendingRevealWorktree))
         return
       }
-      if (outcome !== 'scroll-and-clear' || unfoldProjectsSectionForReveal(live) || !virtualizer) {
+      const { keepFolds } = pendingRevealWorktree
+      if (keepFolds && outcome === 'keep-pending' && !retry()) {
+        finish(isPendingBotsReveal(pendingRevealWorktree))
+      }
+      if (
+        outcome !== 'scroll-and-clear' ||
+        (!keepFolds && unfoldProjectsSectionForReveal(live)) ||
+        !virtualizer
+      ) {
         return
       }
       const targetRow = live.renderRows[targetIndex]
