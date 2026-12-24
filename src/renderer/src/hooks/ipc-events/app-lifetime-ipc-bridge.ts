@@ -43,7 +43,6 @@ import { registerBrowserStateIpcBridge } from './browser/browser-state-ipc-bridg
 import { registerContentCreationIpcBridge } from '../../lib/simulator/launch/content-creation-ipc-bridge'
 import { registerDirectSshStateIpcBridge } from './direct-ssh/direct-ssh-state-ipc-bridge'
 import { installSidebarSpacesTargetSync } from '@/components/sidebar/spaces/sidebar-spaces-target-sync'
-import { registerActivateWorktreeIpcBridge } from './workspace-catalog/activate-worktree-ipc-bridge'
 import { registerRuntimePortForwardsIpcBridge } from './runtime-events/runtime-port-forwards-ipc-bridge'
 import { registerEphemeralVmLifecycleIpcBridge } from '../../runtime/ephemeral-vm/ephemeral-vm-lifecycle-ipc-bridge'
 import { registerMobileAndTerminalCloseIpcBridge } from './mobile-driver/mobile-terminal-close-ipc-bridge'

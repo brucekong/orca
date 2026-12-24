@@ -1,9 +1,5 @@
 import type { TrackpadScrollPhaseEvent } from '../../../../../shared/trackpad/trackpad-scroll-phase'
 import React, { createContext, useContext, useMemo } from 'react'
-import type { Bot } from '../../../../../shared/bot-types'
-import type { BotGroup } from '../../../../../shared/bots/bot-group'
-import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
-import { getHostKeyedBotSidebarEntries } from '@/components/bots/bot-sidebar-entry-keys'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useActiveSidebarSpace, useSidebarSpaces, type SidebarSpace } from './sidebar-spaces-store'
 
@@ -102,12 +98,12 @@ export function subscribeTrackpadScrollPhase(
 export function useSpaceBots<T extends { id: string }>(
   allEntries: readonly T[],
   enabled: boolean
-): readonly T[] {
+): T[] {
   const activeSpace = usePanelSidebarSpace()
   const { spaces } = useSidebarSpaces()
   return useMemo(() => {
     if (!enabled) {
-      return allEntries
+      return [...allEntries]
     }
     if (activeSpace) {
       const allowed = new Set(activeSpace.botKeys)
@@ -115,7 +111,7 @@ export function useSpaceBots<T extends { id: string }>(
     }
     const assignedBotKeys = new Set(spaces.flatMap((s) => s.botKeys))
     if (assignedBotKeys.size === 0) {
-      return allEntries
+      return [...allEntries]
     }
     return allEntries.filter((entry) => !assignedBotKeys.has(entry.id))
   }, [allEntries, enabled, activeSpace, spaces])

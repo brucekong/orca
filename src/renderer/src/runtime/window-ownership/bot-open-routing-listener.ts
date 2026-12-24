@@ -21,7 +21,7 @@ import {
   openRoutedBotItemFile,
   showBotItemFileOpenFailedToast
 } from '@/components/bots/items/bot-item-file-open'
-import { botOfHomeWorkspace, isBotHome } from '../../../../shared/bots/bot-homes'
+import { isBotHome } from '../../../../shared/bots/bot-homes'
 import {
   LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId
@@ -263,46 +263,5 @@ async function applyBotOpenTarget(request: BotOpenRequest): Promise<void> {
           store.setRightSidebarOpen(true)
         }
       })
-  }
-}
-
-export async function handleMoveRemoteFolderToNewWindow(ref: WindowWorkspaceRef): Promise<void> {
-  const ownerId =
-    findBotByWorkspace(readHostBots(ref.hostId), ref.workspaceKey, ref.hostId)?.id ??
-    botOfHomeWorkspace(readBotGroupsOnHost(ref.hostId) ?? [], ref.workspaceKey)?.id ??
-    null
-  const claim = ownerId
-    ? ({
-        kind: 'bot',
-        hostId: ref.hostId,
-        homeWorkspaceKey: ref.workspaceKey,
-        botId: ownerId
-      } as const)
-    : ({ kind: 'workspace', hostId: ref.hostId, workspaceKey: ref.workspaceKey } as const)
-  const workspaceIdentity = workspaceIdentityOf(ref.hostId, ref.workspaceKey)
-  try {
-    const result = await claimWindowItem(claim, 'new-window', { select: true })
-    // commit_failed already emits ownership:moveFailed inside the commit rollback.
-    if (!result.ok && result.code !== 'commit_failed') {
-      toast.error(
-        ownerId
-          ? formatBotClaimRefusal(result.code)
-          : moveFailedMessage({
-              workspaces: [workspaceIdentity],
-              targetWindowKey: '',
-              reason: result.code
-            })
-      )
-    }
-  } catch {
-    toast.error(
-      ownerId
-        ? translate('bots.windowMenu.failed', 'Could not open bot in a new window.')
-        : moveFailedMessage({
-            workspaces: [workspaceIdentity],
-            targetWindowKey: '',
-            reason: 'target_failed'
-          })
-    )
   }
 }
