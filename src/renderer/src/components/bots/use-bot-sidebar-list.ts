@@ -9,7 +9,13 @@ import {
   canHidePoppedOut,
   isSecondaryAppWindow
 } from '@/lib/workspace/ownership/window-ownership-client'
-import { folderLayoutHere, withoutFoldersElsewhere } from './bot-folder-partial-view'
+import {
+  filterBotFolderLayoutForSpace,
+  folderLayoutHere,
+  withoutFoldersElsewhere
+} from './bot-folder-partial-view'
+import { usePanelSidebarSpace } from '@/components/sidebar/spaces/sidebar-space-panel-context'
+import { useSidebarSpaces } from '@/components/sidebar/spaces/sidebar-spaces-store'
 import { arrangeFolders } from './bot-sidebar-folders'
 import { botSidebarEntryKey, poppedOutBotEntryKeys } from './bot-sidebar-entry-keys'
 import {
@@ -59,10 +65,16 @@ export function useBotSidebarList(
   const factById = new Map<string, (typeof savedFacts)[number]>()
   const sharedLayout = useBotFolders(foldersEnabled)
   const ownFolds = useAppStoreKey('collapsedGroups', (s) => (isSecondaryAppWindow() ? s : null))
-  const layout = useMemo(
-    () => (ownFolds ? folderLayoutHere(sharedLayout, savedEntries, ownFolds) : sharedLayout),
-    [ownFolds, sharedLayout, savedEntries]
-  )
+  const activeSpace = usePanelSidebarSpace()
+  const { spaces } = useSidebarSpaces()
+  const layout = useMemo(() => {
+    if (ownFolds) {
+      return folderLayoutHere(sharedLayout, savedEntries, ownFolds)
+    }
+    return foldersEnabled
+      ? filterBotFolderLayoutForSpace(sharedLayout, savedEntries, activeSpace, spaces)
+      : sharedLayout
+  }, [ownFolds, sharedLayout, savedEntries, foldersEnabled, activeSpace, spaces])
   const hidesPoppedOut =
     useAppStoreKey('botSidebarView', (s) => s.hidePoppedOutBots) && canHidePoppedOut()
   const shownLayout = useMemo(

@@ -1,20 +1,10 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { BotNomiConfig } from '../../../../shared/bots/bot-nomi-config'
-import type {
-  NomiAvatarConfig,
-  NomiAvatarExpressionId,
-  NomiAvatarHatId,
-  NomiBezelId,
-  NomiEyeGlowId,
-  NomiFaceChangeTransition
-} from '@/components/nomi/nomi-avatar-data'
-import { getNomiWorkFaceChange } from '@/components/nomi/nomi-work-animation'
-import {
-  getCrossScreenDurMs,
-  isCrossScreenSpecialHat
-} from '@/components/nomi/fullscreen/nomi-fullscreen-overlay'
+import type { NomiAvatarExpressionId } from '@/components/nomi/nomi-avatar-data'
+import { isNomiIdleBlinkEligible } from '@/components/nomi/nomi-work-animation'
 import { NomiFullscreenEffectLayer } from '@/components/nomi/NomiFullscreenEffectLayer'
 import { configureNomiCanvas, renderNomiAvatarWithCache } from '@/components/nomi/nomi-canvas'
+import { useDevicePixelRatio } from '@/components/nomi/use-device-pixel-ratio'
 import {
   advanceNomiGaze,
   centerNomiGazeTarget,
@@ -25,30 +15,10 @@ import {
   getNomiWorktreePrefs,
   subscribeNomiWorktreePrefs
 } from '@/components/nomi/nomi-worktree-prefs'
+import { resolveNomiBotFrame, toNomiRenderConfig } from './nomi-bot-avatar-frame'
 
 const FRAME_INTERVAL = 1000 / 24
 const RAISE_HAND_FRAME_INTERVAL = 50
-
-function toNomiRenderConfig(config: BotNomiConfig): NomiAvatarConfig {
-  return {
-    expression: config.expression as NomiAvatarExpressionId,
-    hat: (config.hat ?? 'none') as NomiAvatarHatId,
-    bezel: (config.bezel ?? 'silver') as NomiBezelId,
-    eyeGlow: (config.eyeGlow ?? 'white') as NomiEyeGlowId,
-    customBezelColor: config.customBezelColor ?? null,
-    customEyeGlowColor: config.customEyeGlowColor ?? null,
-    cyberOptics: config.cyberOptics ?? 'auto',
-    showBody: config.showBody ?? false,
-    tiltAngle: 0,
-    yawAngle: 0,
-    lookMode: config.lookMode ?? '3d_head',
-    headFollowDeg: 18,
-    interactiveLook: config.mouseGaze ?? true,
-    ambientBreathe: false,
-    propSide: 'auto',
-    fastMotion: false
-  }
-}
 
 /** Canvas-based NOMI avatar for bots; sizes to its parent tile and animates gaze on pointer hover. */
 export const NomiBotAvatarCanvas = React.memo(function NomiBotAvatarCanvas({
@@ -73,6 +43,7 @@ export const NomiBotAvatarCanvas = React.memo(function NomiBotAvatarCanvas({
   fullscreenWorktreeId?: string
 }): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const dpr = useDevicePixelRatio()
   const [localHovered, setLocalHovered] = useState(false)
   const isHovered = Boolean(hovered || localHovered)
   const workStartedAtRef = useRef<number>(0)
@@ -141,7 +112,7 @@ export const NomiBotAvatarCanvas = React.memo(function NomiBotAvatarCanvas({
       return
     }
     gazeRef.current = createNomiGazeTracker(width, height)
-    configureNomiCanvas(canvas, context, width, height)
+    configureNomiCanvas(canvas, context, width, height, { mipmapTarget: true })
 
     const renderConfig = expressionOverride
       ? { ...toNomiRenderConfig(config), expression: expressionOverride }
@@ -152,6 +123,16 @@ export const NomiBotAvatarCanvas = React.memo(function NomiBotAvatarCanvas({
     const animateRaiseHand =
       !reducedMotion && !working && !activeEffect && renderConfig.expression === 'raise_hand'
     const mouseGaze = !working && interactive && (config.mouseGaze ?? true)
+    const blinkIdentity =
+      workIdentity === 'bot' ? `bot:${renderConfig.hat}:${renderConfig.expression}` : workIdentity
+    const canIdleBlink =
+      interactive &&
+      !reducedMotion &&
+      !working &&
+      !activeEffect &&
+      !animateHover &&
+      !animateRaiseHand &&
+      isNomiIdleBlinkEligible(renderConfig.expression)
     let frame = 0
     let sleepTimer = 0
     let lastPaint = 0
@@ -183,84 +164,39 @@ export const NomiBotAvatarCanvas = React.memo(function NomiBotAvatarCanvas({
       }
       const nowMs = Date.now()
       const gazeMoving = mouseGaze && !activeEffect ? advanceNomiGaze(gazeRef.current) : false
-      const duration = activeEffect
-        ? isCrossScreenSpecialHat(activeEffect.hatId)
-          ? getCrossScreenDurMs(activeEffect.hatId)
-          : 2400
-        : 1
-      const progress = activeEffect
-        ? Math.min(0.999, Math.max(0, nowMs - activeEffect.startedAt) / duration)
-        : 0
-
-      let nextConfig: NomiAvatarConfig = animateHover
-        ? { ...renderConfig, ambientBreathe: true }
-        : renderConfig
-      let faceChange: NomiFaceChangeTransition | undefined
-      let workTransitionActive = false
-      let workSleepMs = 0
-
-      if (working && !reducedMotion && !activeEffect) {
-        if (prefs.workAnim === 'face_change') {
-          const workFace = getNomiWorkFaceChange({
-            identity: workIdentity,
-            startedAt: workStartedAt ?? (workStartedAtRef.current || nowMs),
-            now: nowMs,
-            baseExpression: renderConfig.expression,
-            preferredStyle: prefs.faceChangeStyle
-          })
-          nextConfig = {
-            ...nextConfig,
-            expression: workFace.expression,
-            tiltAngle: 0,
-            yawAngle: 0,
-            interactiveLook: false
-          }
-          faceChange = workFace.transition
-          workTransitionActive = Boolean(workFace.transition)
-          if (!workTransitionActive) {
-            workSleepMs = workFace.nextWakeMs
-          }
-        } else {
-          nextConfig = {
-            ...nextConfig,
-            tiltAngle: Math.sin(nowMs / 190) * 8,
-            yawAngle: Math.sin(nowMs / 320) * 12,
-            interactiveLook: false
-          }
-        }
-      }
-
-      if (activeEffect) {
-        nextConfig = {
-          ...nextConfig,
-          specialEffect: {
-            id: activeEffect.hatId,
-            progress,
-            variantIndex: activeEffect.variantIndex
-          }
-        }
-      }
-
-      highRate = Boolean(activeEffect) || workTransitionActive
-
+      const gazeCentered =
+        Math.abs(gazeRef.current.current.x - width / 2) < 0.2 &&
+        Math.abs(gazeRef.current.current.y - height / 2) < 0.2
+      const activeGaze = mouseGaze && !gazeCentered ? gazeRef.current.current : undefined
+      const resolved = resolveNomiBotFrame({
+        renderConfig,
+        nowMs,
+        perfSec: performance.now() / 1000,
+        reducedMotion,
+        working,
+        workAnim: prefs.workAnim,
+        faceChangeStyle: prefs.faceChangeStyle,
+        workIdentity,
+        workStartedAt: workStartedAt ?? (workStartedAtRef.current || nowMs),
+        animateHover,
+        animateRaiseHand,
+        canIdleBlink,
+        blinkIdentity,
+        gazeMoving,
+        activeGaze,
+        activeEffect
+      })
+      highRate = resolved.highRate
       renderNomiAvatarWithCache(
         context,
-        nextConfig,
-        performance.now() / 1000,
+        resolved.nextConfig,
+        resolved.renderTimeSec,
         width,
         height,
-        mouseGaze ? gazeRef.current.current : undefined,
-        faceChange
+        activeGaze,
+        resolved.faceChange
       )
-
-      const keepAnimating =
-        gazeMoving ||
-        Boolean(activeEffect) ||
-        animateHover ||
-        animateRaiseHand ||
-        workTransitionActive ||
-        (working && !reducedMotion && prefs.workAnim === 'disco_hop')
-      return { keepAnimating, sleepMs: keepAnimating ? 0 : workSleepMs }
+      return { keepAnimating: resolved.keepAnimating, sleepMs: resolved.sleepMs }
     }
 
     const scheduleSleep = (sleepMs: number): void => {
@@ -360,6 +296,7 @@ export const NomiBotAvatarCanvas = React.memo(function NomiBotAvatarCanvas({
     canvasHeight,
     canvasWidth,
     config,
+    dpr,
     expressionOverride,
     interactive,
     isHovered,

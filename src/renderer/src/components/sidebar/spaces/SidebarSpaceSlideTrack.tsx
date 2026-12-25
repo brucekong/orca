@@ -3,7 +3,7 @@ import { ALL_SPACE_ID, type SidebarSpace } from './sidebar-spaces-store'
 import { SidebarSpacePanelProvider } from './sidebar-space-panel-context'
 
 type SidebarSpaceSlideTrackProps = {
-  viewportRef: React.RefObject<HTMLDivElement | null>
+  viewportRef: React.Ref<HTMLDivElement>
   trackRef: React.RefObject<HTMLDivElement | null>
   leftEdgeGlowRef: React.RefObject<HTMLDivElement | null>
   rightEdgeGlowRef: React.RefObject<HTMLDivElement | null>

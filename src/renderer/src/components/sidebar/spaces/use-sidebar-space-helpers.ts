@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createBoundaryGlowController } from './sidebar-space-edge-glow'
 import {
   createSpaceSwipeController,
@@ -12,8 +12,8 @@ import {
   type SidebarSpace
 } from './sidebar-spaces-store'
 
-export function useSidebarSpaceSwipe(): {
-  viewportRef: React.RefObject<HTMLDivElement | null>
+export function useSidebarSpaceSwipe(sidebarOpen = true): {
+  viewportRef: React.Ref<HTMLDivElement>
   trackRef: React.RefObject<HTMLDivElement | null>
   leftEdgeGlowRef: React.RefObject<HTMLDivElement | null>
   rightEdgeGlowRef: React.RefObject<HTMLDivElement | null>
@@ -34,7 +34,10 @@ export function useSidebarSpaceSwipe(): {
   const [hasNativeTrackpadPhase, setHasNativeTrackpadPhase] = useState(false)
   const hasNativeTrackpadPhaseRef = useRef(false)
 
-  const viewportRef = useRef<HTMLDivElement | null>(null)
+  const [viewportElement, setViewportElement] = useState<HTMLDivElement | null>(null)
+  const viewportRef = useCallback((node: HTMLDivElement | null) => {
+    setViewportElement(node)
+  }, [])
   const trackRef = useRef<HTMLDivElement | null>(null)
   const leftEdgeGlowRef = useRef<HTMLDivElement | null>(null)
   const rightEdgeGlowRef = useRef<HTMLDivElement | null>(null)
@@ -71,19 +74,19 @@ export function useSidebarSpaceSwipe(): {
     }
   }, [])
 
-  useEffect(() => {
-    const viewport = viewportRef.current
-    if (!viewport) {
+  // Rebind whenever the slide track mounts or unmounts across sidebar collapse transitions.
+  useLayoutEffect(() => {
+    if (!viewportElement) {
       return
     }
     const boundaryGlow = createBoundaryGlowController({
-      viewport,
+      viewport: viewportElement,
       getPanelCount: () => spacePanelsRef.current.length,
       getLeftEdgeGlow: () => leftEdgeGlowRef.current,
       getRightEdgeGlow: () => rightEdgeGlowRef.current
     })
     const controller = createSpaceSwipeController({
-      viewport,
+      viewport: viewportElement,
       getTrack: () => trackRef.current,
       boundaryGlow,
       getPanelCount: () => spacePanelsRef.current.length,
@@ -110,7 +113,17 @@ export function useSidebarSpaceSwipe(): {
       controller.destroy()
       controllerRef.current = null
     }
-  }, [])
+  }, [viewportElement])
+
+  useLayoutEffect(() => {
+    const controller = controllerRef.current
+    if (!controller) {
+      return
+    }
+    if (!sidebarOpen || !controller.isBusy()) {
+      controller.snapToIndex(activeIndexRef.current)
+    }
+  }, [sidebarOpen, viewportElement])
 
   useLayoutEffect(() => {
     const isInitial = !mountedRef.current

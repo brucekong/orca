@@ -55,6 +55,8 @@ export type BotSidebarRowProps = {
   stopTip?: UsageLimitStopBadgeTip | null
   isUnread: boolean
   isActive: boolean
+  /** True when a child chat row under this bot is the current active row. */
+  hasActiveChild?: boolean
   dimmed?: boolean
   /** Its host is disconnected: Rename and Mark Read/Unread are off, as the caller's items are. */
   actionsDisabled?: boolean
@@ -137,6 +139,7 @@ export function BotSidebarRow({
   stopTip = null,
   isUnread,
   isActive,
+  hasActiveChild = false,
   dimmed = false,
   actionsDisabled = false,
   dragHandle = false,
@@ -203,6 +206,10 @@ export function BotSidebarRow({
             isWindowMarker
               ? WINDOW_MARKER_ROW_SURFACE_CLASS_NAME
               : !isActive && 'worktree-sidebar-card-hover',
+            hasActiveChild &&
+              !isActive &&
+              !isWindowMarker &&
+              'border-worktree-sidebar-foreground/12 bg-worktree-sidebar-foreground/[0.06] dark:border-worktree-sidebar-foreground/16 dark:bg-worktree-sidebar-foreground/[0.08]',
             isActive &&
               isMultiSelected &&
               selection?.isBatchSelection &&
@@ -294,7 +301,13 @@ export function BotSidebarRow({
                     displayName={name}
                     showUnreadEmphasis={isUnread}
                     dimReadTitle={!isWindowMarker}
-                    className="text-[13px] leading-5"
+                    className={cn(
+                      'text-[13px] leading-5',
+                      hasActiveChild &&
+                        !isActive &&
+                        !isWindowMarker &&
+                        'font-medium text-worktree-sidebar-foreground'
+                    )}
                     editingClassName="flex-1"
                     editingPresentation="field"
                     inputClassName="h-5 focus-visible:ring-inset"

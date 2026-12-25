@@ -287,6 +287,7 @@ export interface NomiAvatarConfig {
   propSide?: 'auto' | 'left' // 前景道具摆放侧：'auto'(默认自然位置，可放右下角) | 'left'(Smelt 侧边栏避让右下角标，自动将右侧前景道具镜像至左侧)
   specialEffect?: NomiSpecialEffectState | null // 角色专属彩蛋大招实时状态（progress: 0 -> 1）
   fastMotion?: boolean // 动画过渡帧降载标记：跳过 CPU 端多遍 shadowBlur 以维持流畅度
+  blinking?: boolean // 空闲态按需眨眼帧标记：为 true 时绕过静态缓存并绘制闭眼帧
   breatheGain?: number // 悬停/微呼吸阻尼增益（0..1，默认 1）
   motionGain?: number // 静息态表情与头饰悬停动效阻尼增益（0..1，默认 1）
   wuxiaSwordDraw?: number // 江湖侠客拔剑/插剑状态：0 = 佩剑在鞘(默认)，0..1 = 剑身出鞘比例(1 = 剑已拔出在手)

@@ -9,6 +9,15 @@ import {
 } from './nomi-avatar-data'
 
 const WORK_FACE_CHANGE_MS = 480
+const IDLE_BLINK_MIN_CYCLE_MS = 3500
+const IDLE_BLINK_MAX_CYCLE_MS = 6000
+const IDLE_BLINK_DURATION_MS = 180
+const IDLE_BLINK_EXCLUDED_EXPRESSIONS = new Set<NomiAvatarExpressionId>([
+  'raise_hand',
+  'wipe_sweat',
+  'celebrate_sparkle',
+  'sleeping'
+])
 const WORK_EXPRESSIONS = NOMI_EXPRESSIONS.map((expression) => expression.id)
 const EXPRESSION_STRIDES = [7, 11, 13, 17, 19, 23, 29, 31] as const
 const STYLE_IDS = NOMI_FACE_CHANGE_STYLES.map((style) => style.id)
@@ -89,7 +98,7 @@ export function getNomiWorkFaceChange({
   const styles = stylePermutation(seed, block)
   if (block > 0) {
     const previousStyles = stylePermutation(seed, block - 1)
-    if (styles[0] === previousStyles[previousStyles.length - 1]) {
+    if (styles[0] === previousStyles.at(-1)) {
       ;[styles[0], styles[1]] = [styles[1], styles[0]]
     }
   }
@@ -105,5 +114,34 @@ export function getNomiWorkFaceChange({
       direction
     },
     nextWakeMs: 0
+  }
+}
+
+/** Whether an expression supports idle blinking without fighting active status animations. */
+export function isNomiIdleBlinkEligible(expression: NomiAvatarExpressionId): boolean {
+  return !IDLE_BLINK_EXCLUDED_EXPRESSIONS.has(expression)
+}
+
+/** Per-bot staggered idle blink schedule: ~180ms blink every 3.5s–6s with zero RAF between blinks. */
+export function getNomiIdleBlink({ identity, now }: { identity: string; now: number }): {
+  blinking: boolean
+  nextWakeMs: number
+} {
+  const seed = hashIdentity(identity)
+  const cycleDuration =
+    IDLE_BLINK_MIN_CYCLE_MS +
+    ((seed & 0xffff) / 0xffff) * (IDLE_BLINK_MAX_CYCLE_MS - IDLE_BLINK_MIN_CYCLE_MS)
+  const phaseOffset = (((seed >>> 16) & 0xffff) / 0xffff) * cycleDuration
+  const localTime = (Math.max(0, now) + phaseOffset) % cycleDuration
+
+  if (localTime < IDLE_BLINK_DURATION_MS) {
+    return {
+      blinking: true,
+      nextWakeMs: Math.max(16, Math.ceil(IDLE_BLINK_DURATION_MS - localTime))
+    }
+  }
+  return {
+    blinking: false,
+    nextWakeMs: Math.max(16, Math.ceil(cycleDuration - localTime))
   }
 }

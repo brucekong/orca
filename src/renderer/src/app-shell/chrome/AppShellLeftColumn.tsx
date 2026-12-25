@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import type React from 'react'
+import { useSidebarTransitioning } from '@/components/sidebar/chrome/sidebar-transition-gate'
 import type { AppChromeLayout } from './use-app-chrome-layout'
 
 type LeftColumnLayout = Pick<
@@ -35,6 +36,7 @@ export function AppShellLeftColumn({
   list: React.ReactNode
 }): React.JSX.Element {
   const railOn = layout.appRailVisible
+  const sidebarTransitioning = useSidebarTransitioning('left')
   const { shouldMount, isFloating } = layout.leftTitlebarChromeLayout
   const listInColumn = layout.showSidebar && (railOn || shouldMount)
   const listDirect = layout.showSidebar && !railOn && !shouldMount
@@ -87,7 +89,9 @@ export function AppShellLeftColumn({
         className={
           railOn
             ? 'relative flex min-h-0 shrink-0 flex-row'
-            : `flex min-h-0 flex-col shrink-0${layout.sidebarOpen ? '' : ' relative w-0 overflow-visible'}`
+            : `flex min-h-0 flex-col shrink-0${
+                layout.sidebarOpen || sidebarTransitioning ? '' : ' relative w-0 overflow-visible'
+              }`
         }
       >
         {header}
@@ -110,9 +114,11 @@ export function AppShellLeftColumn({
                 ? `flex min-h-0 shrink-0${
                     layout.sidebarOpen
                       ? ' mt-(--app-header-height)'
-                      : layout.listHiddenByRailPage
-                        ? ' w-0 overflow-hidden'
-                        : ' w-0'
+                      : sidebarTransitioning
+                        ? ' mt-(--app-header-height) overflow-hidden'
+                        : layout.listHiddenByRailPage
+                          ? ' w-0 overflow-hidden'
+                          : ' w-0'
                   }`
                 : // The list fills the column, which grows past the saved width when the header needs more room.
                   'flex min-h-0 flex-1 *:grow'

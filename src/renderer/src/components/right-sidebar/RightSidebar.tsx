@@ -10,14 +10,13 @@ import { useShallow } from '@/store/shallow'
 import { cn } from '@/lib/class-names'
 import { useSidebarResize } from '@/hooks/useSidebarResize'
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from '@/components/ui/tooltip'
-import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { useSidebarCollapseTransition } from '@/components/sidebar/chrome/use-sidebar-collapse-transition'
+import { RightSidebarSideActivityBar } from './activity-bar/RightSidebarSideActivityBar'
 import { DndContext, useSensor, useSensors, closestCenter } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { TabDragPointerSensor } from '../tab-group/drag/tab-drag-pointer-sensor'
 import { getTopActivityBarLayout } from './activity-bar/activity-bar-overflow'
 import { measureTabTitle } from './right-sidebar-tab-title-width'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
-import { TopActivityOverflowMenu } from './activity-bar/activity-bar-buttons'
 import { SortableActivityButton } from './activity-bar/sortable-activity-button'
 import {
   activityOrderForPage,
@@ -46,7 +45,6 @@ import {
   shouldRenderDesktopWindowChrome
 } from '@/app-shell/chrome/desktop-window-chrome'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
-import { ActivityBarPositionMenuHost } from './activity-bar/lazy-activity-bar-position-menu'
 import { useActivityBarContextPlugin } from './activity-bar/use-activity-bar-context-plugin'
 import { RightSidebarTopActivityBar } from './activity-bar/right-sidebar-top-activity-bar'
 import { RightSidebarPanelCard } from './layout/right-sidebar-panel-card'
@@ -172,6 +170,14 @@ function RightSidebarInner(): React.JSX.Element {
     setWidth: setRightSidebarWidth,
     onDraftWidthChange: announceDraftWidth
   })
+  const { isTransitioning, shellStyle, contentStyle } = useSidebarCollapseTransition({
+    sidebarOpen: rightSidebarOpen,
+    sidebarWidth: renderedRightSidebarWidth + activityBarSideWidth,
+    isResizing,
+    containerRef,
+    source: 'right',
+    slideOffsetPx: 12
+  })
   const topActivityStripRef = useMeasuredWidth(setTopActivityStripWidth)
   // The grab continues 4 px past the handle into the panel; the workspace's scrollbars sit right at the seam.
   const seamBand = useRightSidebarSeamBand({
@@ -199,9 +205,10 @@ function RightSidebarInner(): React.JSX.Element {
   // A shown plugin panel takes the panel space from RetainedPluginPanels, which sits outside the
   // open/closed switch so a kept panel survives closing the sidebar. A pending shared-agent open
   // takes the panel space instead, so the plugin panel is hidden (and kept if it opted in).
-  const showsPanels = rightSidebarOpen && !creatingWorktree && !pendingBot
+  const shouldRenderPanels = rightSidebarOpen || isTransitioning
+  const showsPanels = shouldRenderPanels && !creatingWorktree && !pendingBot
   const shownPluginPanel = shownPluginPanelTab(showsPanels, effectiveTab)
-  const panelContent = rightSidebarOpen ? (
+  const panelContent = shouldRenderPanels ? (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden scrollbar-sleek-parent">
       {pendingBot ? (
         <RightSidebarPendingBotChats bot={pendingBot} />
@@ -323,94 +330,81 @@ function RightSidebarInner(): React.JSX.Element {
         ref={containerRef}
         // main.css [data-shell-card] lets the open panel reach the window's right edge.
         data-right-sidebar-open={rightSidebarOpen ? '' : undefined}
+        inert={!rightSidebarOpen || undefined}
+        aria-hidden={!rightSidebarOpen || undefined}
         className={cn(
-          'relative flex-shrink-0 flex flex-row',
-          // Allow the open resize handle to overflow; at width zero, clip mounted content and icons.
-          rightSidebarOpen ? 'overflow-visible' : 'overflow-hidden'
+          'relative flex-shrink-0 flex flex-row motion-reduce:transition-none!',
+          // Allow the open resize handle to overflow; at width zero or mid-transition, clip mounted content and icons.
+          rightSidebarOpen && !isTransitioning ? 'overflow-visible' : 'overflow-hidden'
         )}
+        style={shellStyle}
       >
         <div
-          data-right-sidebar-panel-column=""
-          className="flex flex-col flex-1 min-w-0 bg-app-canvas overflow-hidden"
-          {...seamBand}
+          className="flex min-h-0 flex-1 flex-row motion-reduce:transition-none! motion-reduce:transform-none!"
+          style={contentStyle}
         >
-          {activityBarPosition === 'top' ? (
-            <RightSidebarTopActivityBar {...topActivityBarProps} />
-          ) : (
-            <div className="flex h-(--app-header-height) min-h-(--app-header-height) items-center border-b border-sidebar-border pl-3 right-sidebar-header-side-inset right-sidebar-header-drag">
-              <span className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-foreground">
-                {tabTitle}
-              </span>
-              <TooltipProvider>
-                <div className="flex items-center pr-1 right-sidebar-header-no-drag">
-                  {closeButton}
-                </div>
-              </TooltipProvider>
-            </div>
-          )}
-
-          <RightSidebarPanelCard activityBarPosition={activityBarPosition}>
-            {activityBarPosition === 'top' && hasDesktopWindowChrome ? (
-              <RightSidebarTopActivityBar {...topActivityBarProps} placement="card" />
-            ) : null}
-            {shownPluginPanel ? null : panelContent}
-            <RetainedPluginPanels shownTabKey={shownPluginPanel} />
-          </RightSidebarPanelCard>
-        </div>
-
-        {rightSidebarOpen ? (
-          <RightSidebarResizeHandle
-            handleRef={resizeHandleRef}
-            isResizing={isResizing}
-            width={renderedRightSidebarWidth}
-            maxWidth={maxWidth}
-            onResizeStart={onResizeStart}
-            onWidthChange={setRightSidebarWidth}
-          />
-        ) : null}
-
-        {activityBarPosition === 'side' && (
-          <ContextMenu onOpenChange={setSideContextMenuOpen}>
-            <ContextMenuTrigger
-              asChild
-              onContextMenu={contextPlugin.onContextMenu}
-              onPointerDown={contextPlugin.onPointerDown}
-            >
-              <div className="flex flex-col items-center w-10 min-w-[40px] bg-app-canvas side-activity-bar-windows-inset">
+          <div
+            data-right-sidebar-panel-column=""
+            className="flex flex-col flex-1 min-w-0 bg-app-canvas overflow-hidden"
+            {...seamBand}
+          >
+            {activityBarPosition === 'top' ? (
+              <RightSidebarTopActivityBar {...topActivityBarProps} />
+            ) : (
+              <div className="flex h-(--app-header-height) min-h-(--app-header-height) items-center border-b border-sidebar-border pl-3 right-sidebar-header-side-inset right-sidebar-header-drag">
+                <span className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-foreground">
+                  {tabTitle}
+                </span>
                 <TooltipProvider>
-                  <SortableContext items={visibleItemIds} strategy={verticalListSortingStrategy}>
-                    {sideActivityBarIcons}
-                  </SortableContext>
-                  {hiddenActiveItem && (
-                    <TopActivityOverflowMenu
-                      items={[hiddenActiveItem]}
-                      activeTab={effectiveTab}
-                      onSelect={selectActivityTab}
-                      checksStatus={checksStatus}
-                      arrangementItems={orderedItems}
-                      activityBarPosition={activityBarPosition}
-                      onChangeActivityBarPosition={setActivityBarPosition}
-                      isBotPage={showsHomeTab}
-                    />
-                  )}
+                  <div className="flex items-center pr-1 right-sidebar-header-no-drag">
+                    {closeButton}
+                  </div>
                 </TooltipProvider>
               </div>
-            </ContextMenuTrigger>
-            <ActivityBarPositionMenuHost
+            )}
+
+            <RightSidebarPanelCard activityBarPosition={activityBarPosition}>
+              {activityBarPosition === 'top' && hasDesktopWindowChrome ? (
+                <RightSidebarTopActivityBar {...topActivityBarProps} placement="card" />
+              ) : null}
+              {shownPluginPanel ? null : panelContent}
+              <RetainedPluginPanels shownTabKey={shownPluginPanel} />
+            </RightSidebarPanelCard>
+          </div>
+
+          {rightSidebarOpen && !isTransitioning ? (
+            <RightSidebarResizeHandle
+              handleRef={resizeHandleRef}
+              isResizing={isResizing}
+              width={renderedRightSidebarWidth}
+              maxWidth={maxWidth}
+              onResizeStart={onResizeStart}
+              onWidthChange={setRightSidebarWidth}
+            />
+          ) : null}
+
+          {activityBarPosition === 'side' && (
+            <RightSidebarSideActivityBar
               open={sideContextMenuOpen}
+              onOpenChange={setSideContextMenuOpen}
               currentPosition={activityBarPosition}
               onChangePosition={setActivityBarPosition}
-              pluginKey={contextPlugin.pluginKey}
-              itemId={contextPlugin.itemId}
-              items={orderedItems}
-              isBotPage={showsHomeTab}
+              contextPlugin={contextPlugin}
+              visibleItemIds={visibleItemIds}
+              sideActivityBarIcons={sideActivityBarIcons}
+              hiddenActiveItem={hiddenActiveItem}
+              effectiveTab={effectiveTab}
+              selectActivityTab={selectActivityTab}
+              checksStatus={checksStatus}
+              orderedItems={orderedItems}
+              showsHomeTab={showsHomeTab}
             />
-          </ContextMenu>
-        )}
-        {botBadgeSource}
-        {/* Home already publishes each member's count while mounted. */}
-        {(!showsPanels || shownPluginPanel) &&
-          groupMembers.map((bot) => <MemberProbe key={botRefKey(bot)} bot={bot} />)}
+          )}
+          {botBadgeSource}
+          {/* Home already publishes each member's count while mounted. */}
+          {(!showsPanels || shownPluginPanel) &&
+            groupMembers.map((bot) => <MemberProbe key={botRefKey(bot)} bot={bot} />)}
+        </div>
       </div>
     </DndContext>
   )

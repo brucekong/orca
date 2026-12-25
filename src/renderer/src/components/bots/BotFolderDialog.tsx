@@ -27,6 +27,10 @@ import {
   type FolderLayout
 } from './bot-sidebar-folders'
 import { saveFolders, toggleBotFolder } from './bot-folder-storage'
+import {
+  assignBotFolderToActiveSpace,
+  removeBotFolderFromAllSpaces
+} from '@/components/sidebar/spaces/sidebar-spaces-store'
 import type { BotSidebarSelectionEntry as Entry } from './use-bot-sidebar-selection'
 
 export function BotFolderDialog({
@@ -153,6 +157,11 @@ export function BotFolderDialog({
       return
     }
     if (saved) {
+      if (creating) {
+        assignBotFolderToActiveSpace(id)
+      } else if (deleting) {
+        removeBotFolderFromAllSpaces(id)
+      }
       if (unfoldsHere && adding && folder?.folded) {
         toggleBotFolder(folder)
       }

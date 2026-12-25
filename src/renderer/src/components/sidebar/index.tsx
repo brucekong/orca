@@ -4,8 +4,7 @@ import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import SidebarHeader from './chrome/SidebarHeader'
 import SidebarNav from './chrome/SidebarNav'
-import { ScopedWindowSidebarHost } from './chrome/TabWindowSidebarHost'
-import { SecondarySidebarContent } from './chrome/SecondarySidebarContent'
+import { SidebarScopedContent } from './chrome/SidebarScopedContent'
 import { SidebarResizeSeam } from './chrome/SidebarResizeSeam'
 export { WORKTREE_SIDEBAR_RESIZE_HANDLE_CLASS_NAME } from './chrome/SidebarResizeSeam'
 import {
@@ -15,13 +14,11 @@ import {
   useCurrentWindowProjectClaim
 } from '@/lib/workspace/ownership/window-ownership-client'
 import { useWorkspaceSidebarResize } from './chrome/use-workspace-sidebar-resize'
-import { LazySetupScriptPromptCard } from './setup-script-prompts/LazySetupScriptPromptCard'
-import { SidebarUpdatePillGate } from './updates/SidebarUpdatePillGate'
+import { SidebarFooter } from './chrome/SidebarFooter'
 import { WorktreeListGate } from './worktree-list/listing/WorktreeListGate'
 import WslMovedProjectsSection from '../wsl-move/WslMovedProjectsSection'
 import HiddenProjectsSection from './hidden-projects/HiddenProjectsSection'
-import SidebarToolbar from './chrome/SidebarToolbar'
-import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
+import { SidebarDrawers } from './chrome/SidebarDrawers'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { ActivityThreadCollapseContext } from '@/components/activity/thread-list/activity-thread-collapse-context'
 import { useSidebarProjectDrop } from './project-admission/drop/useSidebarProjectDrop'
@@ -33,7 +30,7 @@ import {
 } from './worktree-list/navigation/use-workspace-reveal-body-redirect'
 import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
-import { AgentDashboardSidebarHost, MainSidebarBotsSection } from './sidebar-lazy-sections'
+import { MainSidebarBotsSection } from './sidebar-lazy-sections'
 import { LoadingMarker, SidebarLoadingBoundary } from './SidebarLoadingStatus'
 import { SidebarActivityBody, ThreadsSection, useActivityFolds } from './sidebar-activity-body'
 import { LocalGitToolchainScanBanner } from '../repo/toolchain/LocalGitToolchainScanBanner'
@@ -55,11 +52,10 @@ import {
 } from '@/components/app-rail/app-rail-layout'
 import { useRailPageListFocusRelease } from '@/components/app-rail/rail-page-list-focus-loss'
 import { setWorkspaceListRegionPresent } from '@/components/app-rail/workspace-list-region-presence'
-import { SidebarModalHost } from './SidebarModalHost'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
-import { SidebarSpacesBar } from './spaces/SidebarSpacesBar'
 import { SidebarSpaceSlideTrack } from './spaces/SidebarSpaceSlideTrack'
 import { useSidebarSpaceSwipe } from './spaces/use-sidebar-space-helpers'
+import { useSidebarCollapseTransition } from './chrome/use-sidebar-collapse-transition'
 import { appStoreActions } from '@/store/actions'
 import { sidebarSectionOrder } from '../../../../shared/sidebar-section-order'
 
@@ -147,14 +143,21 @@ function Sidebar({
     }
   }, [agentDashboardDrawerOpen, setAgentDashboardDrawerOpen, showAgentDashboard])
 
-  const { containerRef, onResizeStart } = useWorkspaceSidebarResize(sidebarOpen)
+  const { containerRef, isResizing, onResizeStart } = useWorkspaceSidebarResize(sidebarOpen)
+  const sidebarWidth = useAppStoreKey('sidebarWidth')
+  const { isTransitioning, shellStyle, contentStyle } = useSidebarCollapseTransition({
+    sidebarOpen,
+    sidebarWidth,
+    isResizing,
+    containerRef
+  })
 
   const drawerCoversSeam =
     workspaceBoardRenderedOpen || (showAgentDashboard && agentDashboardDrawerOpen)
 
   useWorkspaceRevealBodyRedirect(sidebarOpen && sidebarBody === 'agents')
   const sidebarProjectsFirst = useAppStoreKey('sidebarProjectsFirst')
-  const spaceTrackProps = useSidebarSpaceSwipe()
+  const spaceTrackProps = useSidebarSpaceSwipe(sidebarOpen)
   const sidebarThreadsPosition = useAppStoreKey('sidebarThreadsPosition')
   const sectionOrder = sidebarSectionOrder({ sidebarProjectsFirst, sidebarThreadsPosition })
   const botsEnabled = useAppStoreFields(['settings', 'orcaProfileAuthStatus'], selectBotsEnabled)
@@ -308,53 +311,38 @@ function Sidebar({
           // Lets the app-rail shell fill the content panel's rounded corners with the tint (main.css).
           data-sidebar-tinted={leftSidebarStyle ? '' : undefined}
           id={WORKSPACE_LIST_REGION_ID}
-          className="relative min-h-0 flex-shrink-0 grow bg-worktree-sidebar flex flex-col overflow-hidden"
-          style={leftSidebarStyle}
+          className="relative min-h-0 flex-shrink-0 grow bg-worktree-sidebar flex flex-col overflow-hidden motion-reduce:transition-none!"
+          style={{ ...leftSidebarStyle, ...shellStyle }}
           // Hidden rows stay mounted but out of the tab order, pointer and accessibility tree.
-          inert={hiddenByRailPage || undefined}
-          aria-hidden={hiddenByRailPage || undefined}
+          inert={hiddenByRailPage || !sidebarOpen || undefined}
+          aria-hidden={hiddenByRailPage || !sidebarOpen || undefined}
           {...(setScoped ? {} : dropHandlers)}
         >
           {/* Keep one history owner across sidebar toggles, including clients without IndexedDB. */}
-          {(rowsMounted || threadsEnabled) && (
-            <>
+          {(rowsMounted || threadsEnabled || isTransitioning) && (
+            <div
+              className="flex min-h-0 flex-1 flex-col motion-reduce:transition-none! motion-reduce:transform-none!"
+              style={contentStyle}
+            >
               <SidebarSectionDragArea sidebarStyle={leftSidebarStyle}>
-                {secondarySidebar ? (
-                  <SidebarContentViewport>
-                    <SecondarySidebarContent
-                      visible={sidebarOpen}
-                      onOpenBot={closeWorkspaceBoard}
-                      worktreeScrollOffsetRef={worktreeScrollOffsetRef}
-                      worktreeScrollAnchorRef={worktreeScrollAnchorRef}
-                      workspaceBoardOpen={workspaceBoardOpen}
-                      onWorktreeCardClick={closeWorkspaceBoard}
-                      onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
-                      onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
-                      onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
-                      onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
-                      projectsCollapseTarget={collapseTarget}
-                      onProjectsCollapseTargetChange={setCollapseTarget}
-                    />
-                  </SidebarContentViewport>
-                ) : tabWindow || projectScoped ? (
-                  <SidebarContentViewport>
-                    <ScopedWindowSidebarHost
-                      visible={sidebarOpen}
-                      isTab={tabWindow}
-                      projectRepoId={projectClaim?.repoId}
-                      onOpenBot={closeWorkspaceBoard}
-                      worktreeScrollOffsetRef={worktreeScrollOffsetRef}
-                      worktreeScrollAnchorRef={worktreeScrollAnchorRef}
-                      workspaceBoardOpen={workspaceBoardOpen}
-                      onWorktreeCardClick={closeWorkspaceBoard}
-                      onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
-                      onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
-                      onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
-                      onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
-                      projectsCollapseTarget={collapseTarget}
-                      onProjectsCollapseTargetChange={setCollapseTarget}
-                    />
-                  </SidebarContentViewport>
+                {setScoped ? (
+                  <SidebarScopedContent
+                    secondarySidebar={secondarySidebar}
+                    tabWindow={tabWindow}
+                    projectRepoId={projectClaim?.repoId}
+                    visible={sidebarOpen}
+                    onOpenBot={closeWorkspaceBoard}
+                    worktreeScrollOffsetRef={worktreeScrollOffsetRef}
+                    worktreeScrollAnchorRef={worktreeScrollAnchorRef}
+                    workspaceBoardOpen={workspaceBoardOpen}
+                    onWorktreeCardClick={closeWorkspaceBoard}
+                    onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
+                    onWorkspaceBoardDragPreviewStart={previewWorkspaceBoardFromDrag}
+                    onWorkspaceBoardDragPreviewCommit={solidifyWorkspaceBoardFromDrag}
+                    onWorkspaceBoardDragPreviewCancel={cancelWorkspaceBoardDragPreview}
+                    projectsCollapseTarget={collapseTarget}
+                    onProjectsCollapseTargetChange={setCollapseTarget}
+                  />
                 ) : (
                   <>
                     {!rowsMounted || (activityInbox && sidebarBody === 'agents') ? null : (
@@ -387,21 +375,14 @@ function Sidebar({
 
               {/* Popped-out windows omit setup prompts, update pills, and the bottom settings/footer bar. */}
               {!rowsMounted || setScoped ? null : (
-                <div className="relative mt-auto shrink-0">
-                  <LazySetupScriptPromptCard />
-                  <SidebarUpdatePillGate />
-                  <SidebarSpacesBar />
-
-                  <SidebarToolbar
-                    workspaceBoardAvailable={workspaceBoardAvailable}
-                    workspaceBoardOpen={workspaceBoardOpen}
-                    workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
-                    onWorkspaceBoardToggle={toggleWorkspaceBoard}
-                    projectScoped={false}
-                  />
-                </div>
+                <SidebarFooter
+                  workspaceBoardAvailable={workspaceBoardAvailable}
+                  workspaceBoardOpen={workspaceBoardOpen}
+                  workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
+                  onWorkspaceBoardToggle={toggleWorkspaceBoard}
+                />
               )}
-            </>
+            </div>
           )}
 
           {!setScoped && sidebarOpen && affordance.visible ? (
@@ -414,28 +395,20 @@ function Sidebar({
         )}
       </div>
 
-      <SidebarModalHost />
-      {!setScoped && sidebarOpen ? (
-        <WorkspaceKanbanDrawer
-          leftSidebarStyle={leftSidebarStyle}
-          open={workspaceBoardRenderedOpen}
-          statusBarVisible={statusBarVisible}
-          dragPreview={workspaceBoardDragPreviewOpen}
-          preserveOpenForMenu={workspaceBoardMenuOpen}
-          onOpenChange={handleWorkspaceBoardOpenChange}
-          onMenuOpenChange={setWorkspaceBoardMenuOpen}
-        />
-      ) : null}
-      {showAgentDashboard ? (
-        <AgentDashboardSidebarHost.WithFallback
-          fallback={null}
-          sidebarOpen={sidebarOpen}
-          workspaceBoardOpen={workspaceBoardOpen}
-          closeWorkspaceBoard={closeWorkspaceBoard}
-          leftSidebarStyle={leftSidebarStyle}
-          statusBarVisible={statusBarVisible}
-        />
-      ) : null}
+      <SidebarDrawers
+        setScoped={setScoped}
+        sidebarOpen={sidebarOpen}
+        leftSidebarStyle={leftSidebarStyle}
+        workspaceBoardRenderedOpen={workspaceBoardRenderedOpen}
+        workspaceBoardOpen={workspaceBoardOpen}
+        statusBarVisible={statusBarVisible}
+        workspaceBoardDragPreviewOpen={workspaceBoardDragPreviewOpen}
+        workspaceBoardMenuOpen={workspaceBoardMenuOpen}
+        handleWorkspaceBoardOpenChange={handleWorkspaceBoardOpenChange}
+        setWorkspaceBoardMenuOpen={setWorkspaceBoardMenuOpen}
+        showAgentDashboard={showAgentDashboard}
+        closeWorkspaceBoard={closeWorkspaceBoard}
+      />
     </TooltipProvider>
   )
 }

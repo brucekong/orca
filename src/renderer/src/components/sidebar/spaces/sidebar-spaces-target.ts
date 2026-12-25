@@ -16,6 +16,7 @@ export type SidebarSpace = {
   icon: string
   botKeys: string[]
   repoIds: string[]
+  botFolderIds?: string[]
 }
 
 export type SidebarSpacesSnapshot = {
@@ -30,6 +31,11 @@ export const DEFAULT_SPACES_SNAPSHOT: SidebarSpacesSnapshot = {
   lastActiveBySpaceId: {}
 }
 
+const uniqueStrings = (raw: unknown): string[] =>
+  Array.isArray(raw)
+    ? Array.from(new Set(raw.filter((v): v is string => typeof v === 'string' && v.length > 0)))
+    : []
+
 export function normalizeSpace(raw: unknown): SidebarSpace | null {
   if (!raw || typeof raw !== 'object') {
     return null
@@ -43,19 +49,15 @@ export function normalizeSpace(raw: unknown): SidebarSpace | null {
     return null
   }
   const icon = typeof record.icon === 'string' && record.icon.trim() ? record.icon.trim() : '💼'
-  const botKeys = Array.isArray(record.botKeys)
-    ? Array.from(
-        new Set(record.botKeys.filter((k): k is string => typeof k === 'string' && k.length > 0))
-      )
-    : []
-  const repoIds = Array.isArray(record.repoIds)
-    ? Array.from(
-        new Set(
-          record.repoIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
-        )
-      )
-    : []
-  return { id: record.id, name, icon, botKeys, repoIds }
+  const botFolderIds = uniqueStrings(record.botFolderIds)
+  return {
+    id: record.id,
+    name,
+    icon,
+    botKeys: uniqueStrings(record.botKeys),
+    repoIds: uniqueStrings(record.repoIds),
+    ...(botFolderIds.length > 0 ? { botFolderIds } : {})
+  }
 }
 
 export function parseSpacesSnapshot(raw: string | null): SidebarSpacesSnapshot {

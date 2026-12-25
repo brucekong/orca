@@ -57,6 +57,8 @@ type BotRowProps = {
   bot: Bot
   home: FolderWorkspace
   isActive: boolean
+  /** True when a child chat row under this bot is the current active row. */
+  hasActiveChild?: boolean
   onOpen: () => void
   /** The fold toggle for a bot with workspaces. */
   fold?: BotRowFold | null
@@ -87,6 +89,7 @@ export function BotRow({
   bot,
   home,
   isActive,
+  hasActiveChild = false,
   onOpen,
   fold = null,
   windowMarkerKey = null,
@@ -169,6 +172,7 @@ export function BotRow({
         }
         isUnread={isUnread}
         isActive={isMarker ? false : isActive || opening}
+        hasActiveChild={isMarker ? false : hasActiveChild}
         dimmed={bot.paused || offline}
         actionsDisabled={offline || shared}
         dragHandle={dragHandle}

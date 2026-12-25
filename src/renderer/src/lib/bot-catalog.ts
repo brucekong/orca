@@ -275,7 +275,13 @@ export async function createBot(
   const target = botHostTarget(hostId)
   const { bot } = await callRuntimeRpc<{ bot: Bot }>(target, 'bots.create', params, options)
   await refreshBotHost(hostId)
-  return stampBotHost(hostId, bot)
+  const stamped = stampBotHost(hostId, bot)
+  const [{ assignBotToActiveSpace }, { botSidebarEntryKey }] = await Promise.all([
+    import('@/components/sidebar/spaces/sidebar-spaces-store'),
+    import('@/components/bots/bot-sidebar-entry-keys')
+  ])
+  assignBotToActiveSpace(botSidebarEntryKey(stamped))
+  return stamped
 }
 
 /** Shown at once, so a second change made before the first lands builds on it. */

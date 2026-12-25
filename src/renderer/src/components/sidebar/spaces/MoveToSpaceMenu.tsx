@@ -17,10 +17,10 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import { requestOpenSpaceEditor } from './SidebarSpacesBar'
 import {
+  moveBotToSpace,
+  moveRepoToSpace,
   removeBotFromAllSpaces,
   removeRepoFromAllSpaces,
-  toggleBotInSpace,
-  toggleRepoInSpace,
   useSidebarSpaces
 } from './sidebar-spaces-store'
 
@@ -59,7 +59,7 @@ export function MoveBotToSpaceContextMenuItem({ botKey }: { botKey: string }): R
             <ContextMenuItem
               key={space.id}
               onSelect={() => {
-                toggleBotInSpace(space.id, botKey)
+                moveBotToSpace(space.id, botKey)
               }}
             >
               <span className="w-4 text-center text-xs leading-none" aria-hidden="true">
@@ -115,7 +115,7 @@ export function MoveRepoToSpaceDropdownMenuItem({ repoId }: { repoId: string }):
             <DropdownMenuItem
               key={space.id}
               onSelect={() => {
-                toggleRepoInSpace(space.id, repoId)
+                moveRepoToSpace(space.id, repoId)
               }}
             >
               <span className="w-4 text-center text-xs leading-none" aria-hidden="true">

@@ -118,8 +118,15 @@ export function createSpaceSwipeController(
     isAnimating = false
   }
 
-  const snapToIndex = (index: number): void => {
+  const resetGesture = (): void => {
     gestureStartIndex = null
+    velocitySamples = []
+  }
+
+  const snapToIndex = (index: number): void => {
+    isTrackpadTouching = isPointerDragging = ignoringMomentum = false
+    gestureAxis = null
+    resetGesture()
     stopAnimation()
     clearFallbackTimer()
     boundaryGlow?.clear()
@@ -176,10 +183,6 @@ export function createSpaceSwipeController(
       options.getPanelCount()
     )
     velocitySamples = [{ time: performance.now(), offset }]
-  }
-  const resetGesture = (): void => {
-    gestureStartIndex = null
-    velocitySamples = []
   }
 
   const handleTrackpadPhase = (event: TrackpadScrollPhaseEvent): void => {

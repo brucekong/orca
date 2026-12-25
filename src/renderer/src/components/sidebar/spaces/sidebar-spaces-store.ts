@@ -13,13 +13,24 @@ import {
   setSuppressedRestoredSpaceTarget
 } from './sidebar-spaces-sync-suppression'
 import {
+  assignBotFolderToActiveSpace,
+  assignBotToActiveSpace,
+  assignRepoToActiveSpace,
+  moveBotFolderToSpace,
+  moveBotToSpace,
+  moveRepoToSpace,
+  removeBotFolderFromAllSpaces,
+  removeBotFromAllSpaces,
+  removeRepoFromAllSpaces,
+  toggleBotInSpace,
+  toggleRepoInSpace
+} from './sidebar-spaces-membership'
+import {
   ALL_SPACE_ID,
   DEFAULT_SPACES_SNAPSHOT,
-  addBotAndLinkedRepos,
   captureCurrentActiveTarget,
   getBotLinkedRepoIds,
   isTargetInSpace,
-  removeBotAndUnneededRepos,
   resolveSpaceIdForTarget,
   type SidebarSpace,
   type SidebarSpaceActiveTarget,
@@ -28,10 +39,21 @@ import {
 
 export {
   ALL_SPACE_ID,
+  assignBotFolderToActiveSpace,
+  assignBotToActiveSpace,
+  assignRepoToActiveSpace,
   captureCurrentActiveTarget,
   consumeRestoredSpaceTargetSyncSuppression,
   getBotLinkedRepoIds,
-  readSidebarSpacesSnapshot
+  moveBotFolderToSpace,
+  moveBotToSpace,
+  moveRepoToSpace,
+  readSidebarSpacesSnapshot,
+  removeBotFolderFromAllSpaces,
+  removeBotFromAllSpaces,
+  removeRepoFromAllSpaces,
+  toggleBotInSpace,
+  toggleRepoInSpace
 }
 export type { SidebarSpace, SidebarSpaceActiveTarget, SidebarSpacesSnapshot }
 let pendingRestoreSpaceId: string | null = null
@@ -267,51 +289,4 @@ export function deleteSidebarSpace(spaceId: string): void {
       () => readSidebarSpacesSnapshot().activeSpaceId
     )
   }
-}
-
-export function toggleBotInSpace(spaceId: string, botKey: string): boolean {
-  let added = false
-  updateSpaceById(spaceId, (space) => {
-    added = !space.botKeys.includes(botKey)
-    return added ? addBotAndLinkedRepos(space, botKey) : removeBotAndUnneededRepos(space, botKey)
-  })
-  return added
-}
-
-export function toggleRepoInSpace(spaceId: string, repoId: string): boolean {
-  let added = false
-  updateSpaceById(spaceId, (space) => {
-    const exists = space.repoIds.includes(repoId)
-    added = !exists
-    return {
-      ...space,
-      repoIds: exists ? space.repoIds.filter((id) => id !== repoId) : [...space.repoIds, repoId]
-    }
-  })
-  return added
-}
-
-function mapMatchingSpaces(
-  predicate: (space: SidebarSpace) => boolean,
-  updater: (space: SidebarSpace) => SidebarSpace
-): void {
-  updateSidebarSpacesSnapshot((prev) =>
-    prev.spaces.some(predicate)
-      ? { ...prev, spaces: prev.spaces.map((s) => (predicate(s) ? updater(s) : s)) }
-      : prev
-  )
-}
-
-export function removeBotFromAllSpaces(botKey: string): void {
-  mapMatchingSpaces(
-    (s) => s.botKeys.includes(botKey),
-    (s) => removeBotAndUnneededRepos(s, botKey)
-  )
-}
-
-export function removeRepoFromAllSpaces(repoId: string): void {
-  mapMatchingSpaces(
-    (s) => s.repoIds.includes(repoId),
-    (s) => ({ ...s, repoIds: s.repoIds.filter((id) => id !== repoId) })
-  )
 }

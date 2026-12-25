@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { useAppStore } from '../../store/index'
 import type { AppState } from '../../store/types'
 import { TabGroupHeaderStrip } from './panel/TabGroupHeaderStrip'
+import { WorkspaceContextBar } from './panel/WorkspaceContextBar'
 import {
   ALL_OUTER_EDGES,
   tabGroupOuterEdgeAttributes,
@@ -261,6 +262,14 @@ export default function TabGroupPanel({
         />
       )}
 
+      {isTopEdge && isShellTopStrip ? (
+        isVisible ? (
+          <WorkspaceContextBar worktreeId={worktreeId} groupId={groupId} />
+        ) : (
+          <div className="h-8 shrink-0" aria-hidden="true" />
+        )
+      ) : null}
+
       {bot?.paused ? (
         <BotPausedBanner
           bot={bot}
@@ -278,7 +287,7 @@ export default function TabGroupPanel({
         data-tab-group-body-id={groupId}
         {...tabGroupOuterEdgeAttributes(
           outerEdges,
-          (isTopEdge && !isShellTopStrip) || Boolean(bot?.paused)
+          (isTopEdge && !isShellTopStrip) || (isTopEdge && isShellTopStrip) || Boolean(bot?.paused)
         )}
         data-translucent-tab-body={
           activeTabContentType === 'terminal' || (activeTabIsStructured && backdropActive)

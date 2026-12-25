@@ -14,6 +14,7 @@ import {
 import { useWorktreeCardTitleStatus } from '../sidebar/workspace-card/surface/worktree-card-title-status'
 import { NomiFullscreenEffectLayer } from './NomiFullscreenEffectLayer'
 import { configureNomiCanvas, renderNomiAvatarWithCache } from './nomi-canvas'
+import { useDevicePixelRatio } from './use-device-pixel-ratio'
 import {
   advanceNomiGaze,
   centerNomiGazeTarget,
@@ -46,6 +47,7 @@ export const NomiWorktreeAvatar = React.memo(function NomiWorktreeAvatar({
   checksPassed?: boolean
 }): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const dpr = useDevicePixelRatio()
   const paintRef = useRef<(() => void) | null>(null)
   const prefs = useSyncExternalStore(
     subscribeNomiWorktreePrefs,
@@ -122,7 +124,7 @@ export const NomiWorktreeAvatar = React.memo(function NomiWorktreeAvatar({
     if (!canvas || !context) {
       return
     }
-    configureNomiCanvas(canvas, context, canvasSize, canvasSize)
+    configureNomiCanvas(canvas, context, canvasSize, canvasSize, { mipmapTarget: true })
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const config: NomiAvatarConfig = {
@@ -351,6 +353,7 @@ export const NomiWorktreeAvatar = React.memo(function NomiWorktreeAvatar({
     canvasSize,
     customBezelColor,
     customEyeGlowColor,
+    dpr,
     expression,
     eyeGlow,
     hat,

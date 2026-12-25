@@ -366,9 +366,11 @@ function BotSidebarChat({
           tabIndex={0}
           aria-expanded={foldable ? open : undefined}
           className={cn(
-            'group/bot-chat flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md pl-1 text-xs text-muted-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            'group/bot-chat flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-md pl-1.5 text-xs text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
             BOT_ROW_END_CLASS_NAME.line,
-            active && 'bg-sidebar-accent'
+            active
+              ? 'bg-worktree-sidebar-foreground/[0.12] text-worktree-sidebar-foreground/85 dark:bg-worktree-sidebar-foreground/[0.14]'
+              : 'hover:bg-worktree-sidebar-foreground/[0.05] dark:hover:bg-worktree-sidebar-foreground/[0.06]'
           )}
           onClick={pressRow}
           onKeyDown={(event) => {
@@ -396,8 +398,10 @@ function BotSidebarChat({
           >
             <span
               className={cn(
-                'min-w-0 truncate text-foreground',
-                (chat.unread || active) && 'font-semibold'
+                'min-w-0 truncate',
+                chat.unread || active
+                  ? 'font-semibold text-worktree-sidebar-foreground'
+                  : 'text-foreground/80'
               )}
             >
               {title}

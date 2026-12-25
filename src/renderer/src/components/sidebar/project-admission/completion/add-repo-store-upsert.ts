@@ -6,6 +6,7 @@ import {
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { useAppStore } from '@/store/index'
 import { getRepoHostIdentity } from '../../../../../../shared/repository/repo-host-identity'
+import { assignRepoToActiveSpace } from '@/components/sidebar/spaces/sidebar-spaces-store'
 
 type AddedRepoOwner = {
   runtimeEnvironmentId?: string | null
@@ -43,5 +44,8 @@ export function upsertAddedRepoWithProjectHostSetup(
     projects: projection.projects,
     projectHostSetups: projection.setups
   })
+  if (!alreadyPresent) {
+    assignRepoToActiveSpace(ownedRepo.id)
+  }
   return { alreadyPresent, repo: ownedRepo }
 }

@@ -5,6 +5,7 @@ import type { AgentType } from '../../../../shared/agent-status/contracts/agent-
 import { formatAgentTypeLabel } from '../../../../shared/agent-status/presentation/agent-type-label'
 import type { NomiAvatarConfig, NomiAvatarExpressionId } from './nomi-avatar-data'
 import { configureNomiCanvas, renderNomiAvatarWithCache } from './nomi-canvas'
+import { useDevicePixelRatio } from './use-device-pixel-ratio'
 import {
   advanceNomiGaze,
   centerNomiGazeTarget,
@@ -58,6 +59,7 @@ export const NomiAgentRowAvatar = React.memo(function NomiAgentRowAvatar({
   stateStartedAt: number
 }): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const dpr = useDevicePixelRatio()
   const paintRef = useRef<(() => void) | null>(null)
   const prefs = useSyncExternalStore(
     subscribeNomiWorktreePrefs,
@@ -79,7 +81,7 @@ export const NomiAgentRowAvatar = React.memo(function NomiAgentRowAvatar({
     if (!canvas || !context) {
       return
     }
-    configureNomiCanvas(canvas, context, canvasSize, canvasSize)
+    configureNomiCanvas(canvas, context, canvasSize, canvasSize, { mipmapTarget: true })
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const config: NomiAvatarConfig = {
@@ -265,6 +267,7 @@ export const NomiAgentRowAvatar = React.memo(function NomiAgentRowAvatar({
   }, [
     baseExpression,
     canvasSize,
+    dpr,
     hat,
     isWorking,
     paneKey,

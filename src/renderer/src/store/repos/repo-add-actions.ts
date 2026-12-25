@@ -33,6 +33,7 @@ import { showWslHostWindowsDriveRefusal } from '@/lib/workspace/creation/wsl-hos
 import { selectWslHostEnvironmentUnavailableReason } from '@/runtime/hosts/wsl/wsl-host-connect-gate'
 import { oneClickAddHost, pickDefaultWslHostFolder } from './pick-default-wsl-host-folder'
 import { showAddProjectFailure } from './wsl-host-ready-for-add'
+import { assignRepoToActiveSpace } from '@/components/sidebar/spaces/sidebar-spaces-store'
 
 export function createRepoAddActions(
   set: Parameters<StateCreator<AppState>>[0],
@@ -152,6 +153,7 @@ export function createRepoAddActions(
             description: repo.displayName
           })
         } else {
+          assignRepoToActiveSpace(repo.id)
           toast.success(
             isGitRepoKind(repo)
               ? translate('auto.store.slices.repos.8bb3ad7935', 'Project added')

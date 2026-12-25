@@ -2,6 +2,10 @@ import type { ManagedPane, ManagedPaneInternal } from '../pane-manager-types'
 import '../pane-layout/pane-tree-ops'
 import { cancelPendingSafeFitContinuations } from './pane-fit-continuation-registry'
 import { safeFitAndThen } from './pane-fit'
+import {
+  isSidebarTransitioning,
+  onSidebarTransitionSettled
+} from '@/components/sidebar/chrome/sidebar-transition-gate'
 
 type ProposedDimensions = {
   cols: number
@@ -14,6 +18,24 @@ type StableFitPane = ManagedPane &
 const MAX_STABILITY_FRAMES = 8
 const pendingStableFitRafIds = new WeakMap<StableFitPane, number>()
 const stableFitCallbacks = new WeakMap<StableFitPane, Set<() => void>>()
+const deferredPanesOnSidebarTransition = new Set<StableFitPane>()
+let unsubscribeSidebarSettle: (() => void) | null = null
+
+function scheduleDeferredFitOnSidebarSettle(pane: StableFitPane): void {
+  deferredPanesOnSidebarTransition.add(pane)
+  if (unsubscribeSidebarSettle) {
+    return
+  }
+  unsubscribeSidebarSettle = onSidebarTransitionSettled(() => {
+    unsubscribeSidebarSettle?.()
+    unsubscribeSidebarSettle = null
+    const panes = Array.from(deferredPanesOnSidebarTransition)
+    deferredPanesOnSidebarTransition.clear()
+    for (const deferredPane of panes) {
+      requestStablePaneFit(deferredPane)
+    }
+  })
+}
 
 function getPendingObservedFitRafId(pane: StableFitPane): number | null {
   return pane.pendingObservedFitRafId ?? pendingStableFitRafIds.get(pane) ?? null
@@ -84,6 +106,10 @@ function finishStableFit(pane: StableFitPane): void {
 
 export function requestStablePaneFit(pane: StableFitPane, onSettled?: () => void): void {
   addStableFitCallback(pane, onSettled)
+  if (isSidebarTransitioning()) {
+    scheduleDeferredFitOnSidebarSettle(pane)
+    return
+  }
   if (getPendingObservedFitRafId(pane) !== null) {
     return
   }
@@ -150,6 +176,7 @@ export function attachPaneFitResizeObserver(pane: ManagedPaneInternal): void {
 }
 
 export function detachPaneFitResizeObserver(pane: ManagedPaneInternal): void {
+  deferredPanesOnSidebarTransition.delete(pane)
   pane.fitResizeObserver?.disconnect()
   pane.fitResizeObserver = null
 

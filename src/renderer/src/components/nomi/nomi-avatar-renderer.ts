@@ -7,6 +7,7 @@ import {
 
 const DESIGN_CANVAS_SIZE = 400
 let _shadowScale = 1
+let _lowDpiSoften = false
 // 小尺寸侧边栏头像（_shadowScale < 0.25，半径 < 28pt）跳过极微小 shadowBlur，
 // 避免 CPU 端 tiny-skia 跑 3 遍 Box Blur 拖慢性能，同时让小头像线条更锐利；大预览与 Web 端保留完整辉光。
 const sb = (blur: number): number => (_shadowScale < 0.25 ? 0 : blur * _shadowScale)
@@ -374,6 +375,14 @@ export function renderNomiAvatar(
   const minDim = Math.min(width, height)
   const designScale = minDim > 0 && minDim < 320 ? minDim / DESIGN_CANVAS_SIZE : 1
   const prevShadowScale = _shadowScale
+  const prevLowDpiSoften = _lowDpiSoften
+  const rawDpr =
+    typeof window !== 'undefined' &&
+    Number.isFinite(window.devicePixelRatio) &&
+    window.devicePixelRatio > 0
+      ? window.devicePixelRatio
+      : 2
+  _lowDpiSoften = rawDpr < 1.5 && minDim > 0 && minDim < 96
   if (designScale !== 1) {
     ctx.scale(designScale, designScale)
     width = width / designScale
@@ -2103,6 +2112,7 @@ export function renderNomiAvatar(
     }
   } finally {
     _shadowScale = prevShadowScale
+    _lowDpiSoften = prevLowDpiSoften
     ctx.restore() // 结束全局变换
   }
 }
@@ -7361,7 +7371,7 @@ function drawBezelRing(
     ctx.globalAlpha *= Math.pow(ctx.globalAlpha, 0.5)
   }
   const bezelMeta = resolveBezelMeta(config)
-  const ringWidth = screenR * 0.048 * bezelScale
+  const ringWidth = screenR * (_lowDpiSoften ? 0.062 : 0.048) * bezelScale
   const outerR = screenR + ringWidth
   const isDarkBezel = config.bezel === 'space_black'
 
@@ -7436,7 +7446,7 @@ function drawBezelRing(
   ctx.fill()
 
   // 2. 金属内凹槽动态扫光高光切线 (随 lightAngle 柔和滑移并在两翼自然渐隐)
-  const chamferAlpha = isDarkBezel ? 0.14 : 0.42
+  const chamferAlpha = (isDarkBezel ? 0.14 : 0.42) * (_lowDpiSoften ? 0.85 : 1)
   const chamferGrad = ctx.createLinearGradient(
     lx * outerR * 0.95,
     ly * outerR * 0.95,
@@ -7631,10 +7641,11 @@ function drawNomiExpression(
   const glowMeta = resolveEyeGlowMeta(config)
   const outerAlpha = ctx.globalAlpha
   const isFading = outerAlpha < 0.95
-  if (isFading) {
+  const softenAlpha = _lowDpiSoften && !isFading
+  if (isFading || softenAlpha) {
     ctx.save()
     // 淡出阶段压低高对比白色五官并关闭 shadowBlur，避免与暗色头饰/衣袍产生明显亮度差
-    ctx.globalAlpha = outerAlpha * Math.pow(outerAlpha, 0.65)
+    ctx.globalAlpha = isFading ? outerAlpha * Math.pow(outerAlpha, 0.65) : outerAlpha * 0.94
   }
 
   ctx.fillStyle = glowMeta.color
@@ -7649,13 +7660,14 @@ function drawNomiExpression(
   const eyeY = -r * 0.03
   const handEyeY = -r * 0.17
   const crescentSize = r * 0.135
-  const strokeW = r * 0.064
+  const strokeW = r * (_lowDpiSoften ? 0.072 : 0.064)
   ctx.lineWidth = strokeW
 
   // 偶尔眨眼机制 (Blink every ~4 seconds for 160ms)
   const motionGain = Math.max(0, Math.min(1, config.motionGain ?? 1))
   const blinkCycle = timeSec % 4.2
-  const isBlinking = motionGain >= 0.05 && blinkCycle > 3.95 && blinkCycle < 4.12
+  const isBlinking =
+    Boolean(config.blinking) || (motionGain >= 0.05 && blinkCycle > 3.95 && blinkCycle < 4.12)
 
   const prevCyberState = _cyberOpticState
   const opticTheme = resolveCyberOpticTheme(config)
@@ -8271,7 +8283,7 @@ function drawNomiExpression(
       }
     }
   } finally {
-    if (isFading) ctx.restore()
+    if (isFading || softenAlpha) ctx.restore()
     _cyberOpticState = prevCyberState
   }
 }
@@ -15893,7 +15905,7 @@ function drawNomiHat(
       const sy = 1 + breathe * 0.042
       // 每 3.4 秒自然眨眼一次
       const blinkCycle = ((timeSec % 3.4) + 3.4) % 3.4
-      const isBlinking = motionGain >= 0.05 && blinkCycle > 3.22
+      const isBlinking = Boolean(config.blinking) || (motionGain >= 0.05 && blinkCycle > 3.22)
       // 偶尔开心地扑棱一下小翅膀
       const flapBurst = Math.pow(Math.max(0, Math.sin(timeSec * 1.5)), 10)
       const wingFlap = Math.sin(timeSec * 18.0) * flapBurst * 0.34 * motionGain + breathe * 0.06

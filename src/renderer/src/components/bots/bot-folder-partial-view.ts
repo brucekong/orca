@@ -1,4 +1,5 @@
 import { botFolderFoldKey } from '../../../../shared/bots/bot-folder-mirror'
+import type { SidebarSpace } from '@/components/sidebar/spaces/sidebar-spaces-target'
 import {
   isFolderKey,
   rootOrder,
@@ -37,6 +38,33 @@ export function withoutFoldersElsewhere(
 function withFoldersShown({ loose }: FolderLayout, folders: BotFolder[]): FolderLayout {
   const shown = new Set(folders.map(({ id }) => `folder:${id}`))
   return { folders, loose: loose.filter((key) => !isFolderKey(key) || shown.has(key)) }
+}
+
+/** Filters bot folders by Space ownership so empty or space-owned folders never leak across Spaces. */
+export function filterBotFolderLayoutForSpace(
+  layout: FolderLayout,
+  entries: readonly { id: string }[],
+  activeSpace: SidebarSpace | null,
+  spaces: readonly SidebarSpace[]
+): FolderLayout {
+  if (spaces.length === 0) {
+    return layout
+  }
+  const assignedFolderIds = new Set(spaces.flatMap((s) => s.botFolderIds ?? []))
+  const here = new Set(entries.map(({ id }) => id))
+  const folders = layout.folders.filter((folder) => {
+    if (activeSpace) {
+      if (activeSpace.botFolderIds?.includes(folder.id)) {
+        return true
+      }
+      if (assignedFolderIds.has(folder.id)) {
+        return false
+      }
+      return folder.keys.some((key) => here.has(key))
+    }
+    return !assignedFolderIds.has(folder.id)
+  })
+  return withFoldersShown(layout, folders)
 }
 
 /** `snapshotVisibleOrder` for a window that shows only some rows and folders: those are put in

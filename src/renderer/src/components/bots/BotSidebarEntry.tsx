@@ -42,8 +42,8 @@ import {
 } from './bot-window-scope'
 import { appStoreActions } from '@/store/actions'
 
-// One small step in from the bot's avatar, so its chats read as nested and titles keep their room.
-export const BOT_WORKSPACE_LINE_INDENT = 16
+// Aligns child chat rows with the bot's title past its avatar.
+export const BOT_WORKSPACE_LINE_INDENT = 36
 
 export { useBotSidebarEntryWorkspaces }
 
@@ -139,6 +139,7 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
         bot={bot}
         home={home}
         isActive={isActive && !chatRowIsCurrent}
+        hasActiveChild={chatRowIsCurrent}
         onOpen={onOpen}
         windowMarkerKey={windowMarkerKey}
         windowMarkerCounts={liveCounts}

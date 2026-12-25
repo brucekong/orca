@@ -25,6 +25,8 @@ import { useBots } from '@/lib/bot-catalog'
 import { publishCreatedBotGroup } from '@/lib/bot-group-catalog-snapshot'
 import { refreshBotGroups } from '@/lib/bot-group-list'
 import { openCreatedBotGroup } from './bot-create-open'
+import { assignBotToActiveSpace } from '@/components/sidebar/spaces/sidebar-spaces-store'
+import { botSidebarEntryKey } from './bot-sidebar-entry-keys'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
 import { sliceAtCodeUnitLimit } from '../../../../shared/text/surrogate-safe-text-slice'
 import type { Bot } from '../../../../shared/bot-types'
@@ -201,6 +203,7 @@ export function BotGroupMembersDialog({
       await refreshBotGroups()
       onClose()
       if (!group) {
+        assignBotToActiveSpace(botSidebarEntryKey(saved))
         publishCreatedBotGroup(saved)
         openCreatedBotGroup(saved)
       }
