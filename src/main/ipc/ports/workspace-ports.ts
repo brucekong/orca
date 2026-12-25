@@ -1,8 +1,6 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { ipcMain } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
-import { advertisedUrlWatcher, type AdvertisedUrlWatcher } from '../../ports/advertised-url-watcher'
 import type {
-  WorkspacePortAdvertisedUrlChangedEvent,
   WorkspacePortFindFreeRequest,
   WorkspacePortFindFreeResult,
   WorkspacePortKillRequest,
@@ -15,20 +13,12 @@ import type {
 import { findFreeTcpPort } from '../../ports/free-port-probe'
 import {
   getCachedStoreWorkspacePortProbes,
-  hasStoreWorkspacePortProbe,
   killWorkspacePort,
   scanWorkspacePortProbes
 } from '../../ports/workspace-port-ownership'
 import { skippedWorkspacePortScan } from '../../ports/local-workspace-port-scanner'
 import { probeWorkspacePortPage } from '../../ports/workspace-port-page-probe'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
-
-type WorkspacePortHandlersOptions = {
-  advertisedUrlEvents?: Pick<AdvertisedUrlWatcher, 'onDidChange'>
-  getWindows?: () => BrowserWindow[]
-}
-
-let unsubscribeAdvertisedUrlChanges: (() => void) | null = null
 
 export function registerWorkspacePortIpcHandlers(
   store: Store,
@@ -106,45 +96,7 @@ export function registerWorkspacePortIpcHandlers(
   )
 }
 
-export function registerWorkspacePortHandlers(
-  store: Store,
-  options: WorkspacePortHandlersOptions = {}
-): void {
-  const advertisedUrlEvents = options.advertisedUrlEvents ?? advertisedUrlWatcher
-  const getWindows = options.getWindows ?? (() => BrowserWindow.getAllWindows())
-
-  unsubscribeAdvertisedUrlChanges?.()
-  unsubscribeAdvertisedUrlChanges = advertisedUrlEvents.onDidChange((event) => {
-    if ('worktreeId' in event && !hasStoreWorkspacePortProbe(store, event.worktreeId)) {
-      return
-    }
-    broadcastWorkspacePortAdvertisedUrlChanged(getWindows, event)
-  })
-
-  ipcMain.removeHandler('workspacePorts:scan')
-  ipcMain.removeHandler('workspacePorts:kill')
-  ipcMain.removeHandler('workspacePorts:probePage')
-  ipcMain.removeHandler('workspacePorts:findFreePort')
-  registerWorkspacePortIpcHandlers(store)
-}
-
-function broadcastWorkspacePortAdvertisedUrlChanged(
-  getWindows: () => BrowserWindow[],
-  event: WorkspacePortAdvertisedUrlChangedEvent
-): void {
-  for (const window of getWindows()) {
-    if (window.isDestroyed()) {
-      continue
-    }
-    const webContents = window.webContents
-    if (webContents.isDestroyed()) {
-      continue
-    }
-    webContents.send('workspacePorts:advertised-url-changed', event)
-  }
-}
-
-function parseScanRequest(value: unknown): WorkspacePortScanRequest | undefined {
+export function parseScanRequest(value: unknown): WorkspacePortScanRequest | undefined {
   if (!value || typeof value !== 'object') {
     return undefined
   }

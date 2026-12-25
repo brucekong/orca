@@ -9,7 +9,7 @@ import {
   AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT,
   sanitizeAgentSessionAttachmentName
 } from '../../../shared/agent-session/agent-session-attachments'
-import { OWNER_ACTS_FOR } from '../../../shared/bots/bot-acts-for'
+import { OWNER_ACTS_FOR } from '../../../shared/bots/access/bot-acts-for'
 import { botHome } from '../../../shared/bots/bot-home-of'
 import type { Bot } from '../../../shared/bot-types'
 import type {

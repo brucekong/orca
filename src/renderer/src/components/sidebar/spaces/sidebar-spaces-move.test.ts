@@ -16,7 +16,7 @@ import {
 } from './sidebar-spaces-store'
 import { writeSidebarSpacesSnapshot } from './sidebar-spaces-snapshot'
 import { upsertAddedRepoWithProjectHostSetup } from '@/components/sidebar/project-admission/completion/add-repo-store-upsert'
-import { filterBotFolderLayoutForSpace } from '@/components/bots/bot-folder-partial-view'
+import { filterBotFolderLayoutForSpace } from '@/components/bots/folders/bot-folder-partial-view'
 
 function makeTestBot(overrides: Partial<Bot> = {}): Bot {
   return {

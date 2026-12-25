@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Check } from 'lucide-react'
 import type { QuickAskBotItem } from '../../../../shared/quick-ask/quick-ask-types'
-import { BotAvatar } from '../bots/BotAvatar'
+import { BotAvatar } from '../bots/avatars/BotAvatar'
 import { cn } from '@/lib/class-names'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import type { QuickAskInlineTrigger, QuickAskSlashTemplate } from './quick-ask-commands'

@@ -11,10 +11,9 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createWorktreeSharedPaths } from '../../../ipc/worktrees/linked-paths/worktree-symlinks'
+import { createWorktreeSharedPaths } from '../../../workspaces/linked-paths/worktree-symlinks'
 import { ensureGitInfoExcludeEntry } from '../../source-control/ignores/git-info-exclude'
 import {
-  getWorktreeSharedLinkPaths,
   getWorktreeSharedLinkPathsAsync,
   omitIncludedDefaultSharedDirectories,
   resolveWorktreeSharedDirectories
@@ -66,10 +65,7 @@ describe('resolveWorktreeSharedDirectories', () => {
     ).resolves.toEqual([])
   })
 
-  it('includes node_modules in getWorktreeSharedLinkPaths helpers', async () => {
-    expect(getWorktreeSharedLinkPaths({ path: repoPath, symlinkPaths: [] })).toContain(
-      'node_modules'
-    )
+  it('includes node_modules in getWorktreeSharedLinkPathsAsync', async () => {
     await expect(
       getWorktreeSharedLinkPathsAsync({ path: repoPath, symlinkPaths: [] })
     ).resolves.toContain('node_modules')

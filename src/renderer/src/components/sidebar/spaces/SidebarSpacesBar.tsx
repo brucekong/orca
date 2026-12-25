@@ -24,7 +24,7 @@ import { isRepoHidden } from '../../../../../shared/project/catalog/hidden-proje
 import { useBots } from '@/lib/bot-catalog'
 import { useBotGroups } from '@/lib/bot-group-list'
 import { usePanelSidebarSpace } from './sidebar-space-panel-context'
-import { SidebarBotsEmptyState } from '@/components/bots/SidebarBotsEmptyState'
+import { SidebarBotsEmptyState } from '@/components/bots/sidebar/SidebarBotsEmptyState'
 import { SpaceEditorDialog } from './SpaceEditorDialog'
 import {
   ALL_SPACE_ID,

@@ -8,7 +8,7 @@ import {
   MessageSquarePlus,
   MessagesSquare
 } from 'lucide-react'
-import { BotAvatar } from '../bots/BotAvatar'
+import { BotAvatar } from '../bots/avatars/BotAvatar'
 import { Button } from '../ui/button'
 import { cn } from '@/lib/class-names'
 import { QuickAskActivityFooter } from './QuickAskActivityFooter'

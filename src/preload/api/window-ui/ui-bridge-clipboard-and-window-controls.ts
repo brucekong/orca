@@ -1,4 +1,5 @@
 import { sleepingMailUiApi } from './ui-sleeping-mail-api'
+import { wslMoveTypingLockUiApi } from './ui-wsl-move-typing-lock-api'
 import { historySwipeUiApi } from './ui-history-swipe-api'
 import { trackpadScrollPhaseUiApi } from './ui-trackpad-phase-api'
 import type { AgentSessionAttachmentClipboardTarget } from '../../../shared/agent-session/agent-session-attachments'
@@ -26,6 +27,13 @@ import type {
 import type { TitleBarOverlayColors } from '../../../shared/app-lifecycle/windows/title-bar-overlay-colors'
 import type { AppMenuSelectionAction } from '../../../shared/ui-chrome/app-menu-selection-action'
 import type { PreloadApi } from '../../api-types'
+
+let clipboardRevision = 0
+
+function trackClipboardWrite<T>(write: Promise<T>): Promise<T> {
+  clipboardRevision++
+  return write
+}
 
 export const uiClipboardAndWindowControlsApi = {
   onOpenDiffFromMobile: (
@@ -88,6 +96,7 @@ export const uiClipboardAndWindowControlsApi = {
     ipcRenderer.send('ui:projectMovePauseResponse', response)
   },
   ...sleepingMailUiApi,
+  ...wslMoveTypingLockUiApi,
   ...historySwipeUiApi,
   ...trackpadScrollPhaseUiApi,
   onApplyAgentPaneActivity: (callback: (data: AgentPaneActivityRequest) => void): (() => void) => {
@@ -139,23 +148,27 @@ export const uiClipboardAndWindowControlsApi = {
   },
   readClipboardImageThumbnail: (): Promise<ClipboardImageThumbnail | null> =>
     ipcRenderer.invoke('clipboard:readImageThumbnail'),
+  clipboardWriteRevision: () => clipboardRevision,
   writeClipboardText: (text: string): Promise<void> =>
-    ipcRenderer.invoke('clipboard:writeText', text),
+    trackClipboardWrite(ipcRenderer.invoke('clipboard:writeText', text)),
   /** For a secret: cleared from the clipboard after a minute if it's still there. */
   writeSecretClipboardText: (text: string): Promise<{ clearsLater: boolean }> =>
-    ipcRenderer.invoke('clipboard:writeSecretText', text),
+    trackClipboardWrite(ipcRenderer.invoke('clipboard:writeSecretText', text)),
   writeTerminalClipboardText: (text: string): Promise<void> =>
-    ipcRenderer.invoke('clipboard:writeTerminalText', text),
+    trackClipboardWrite(ipcRenderer.invoke('clipboard:writeTerminalText', text)),
   writeSelectionClipboardText: (text: string): Promise<void> =>
     ipcRenderer.invoke('clipboard:writeSelectionText', text),
   writeClipboardImage: (dataUrl: string): Promise<void> =>
-    ipcRenderer.invoke('clipboard:writeImage', dataUrl),
+    trackClipboardWrite(ipcRenderer.invoke('clipboard:writeImage', dataUrl)),
   performNativePaste: (options?: { mode?: 'paste' | 'paste-and-match-style' }): void => {
     ipcRenderer.send('ui:performNativePaste', {
       mode: options?.mode === 'paste-and-match-style' ? 'paste-and-match-style' : 'paste'
     })
   },
   performNativeSelectionAction: async (action: AppMenuSelectionAction): Promise<boolean> => {
+    if (action === 'copy') {
+      clipboardRevision++
+    }
     try {
       return (await ipcRenderer.invoke('ui:performNativeSelectionAction', action)) === true
     } catch {
@@ -169,7 +182,8 @@ export const uiClipboardAndWindowControlsApi = {
           connectionId?: string | null
         }
       | string
-  ): Promise<{ ok: boolean; reason?: string }> => ipcRenderer.invoke('clipboard:writeFile', args),
+  ): Promise<{ ok: boolean; reason?: string }> =>
+    trackClipboardWrite(ipcRenderer.invoke('clipboard:writeFile', args)),
   getZoomLevel: (): number => webFrame.getZoomLevel(),
   setZoomLevel: (level: number): void => webFrame.setZoomLevel(level),
   hasNativeTitleBarOverlay: process.argv.includes('--orca-title-bar-overlay'),
