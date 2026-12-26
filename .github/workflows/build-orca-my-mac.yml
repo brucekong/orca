@@ -5,8 +5,8 @@ on:
   push:
     branches:
       - brucekong/feat-migrate-nomi-bot
-  tags:
-    - 'orca-my-*'
+    tags:
+      - 'orca-my-*'
 
 permissions:
   contents: read
