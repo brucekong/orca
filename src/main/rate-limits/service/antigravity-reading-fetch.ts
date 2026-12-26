@@ -142,12 +142,28 @@ export async function finishAccountRead(
     : null
 }
 
+const ANTIGRAVITY_VAULT_DECRYPTION_ERROR =
+  'Antigravity account snapshots could not be read (failed stage: decryption)'
+
+export function isAntigravityVaultDecryptionError(error: unknown): boolean {
+  return error instanceof Error && error.message.includes(ANTIGRAVITY_VAULT_DECRYPTION_ERROR)
+}
+
 export async function readAntigravitySnapshotDecision(
   target: RateLimitRuntimeTarget,
   targetKey: string,
   readSnapshot: () => Promise<AntigravityRecorderSnapshot | undefined>
 ) {
-  const snapshot = (await readSnapshot().catch(() => undefined)) ?? null
+  let snapshot: AntigravityRecorderSnapshot | null = null
+  try {
+    snapshot = (await readSnapshot()) ?? null
+  } catch (error) {
+    if (isAntigravityVaultDecryptionError(error)) {
+      console.warn('[rate-limits] Antigravity vault decryption failed; falling back to CLI:', error)
+      return { snapshot: null, unconfirmed: null }
+    }
+    snapshot = null
+  }
   const ok =
     snapshot !== null &&
     (snapshot.accounts.length === 0 ||

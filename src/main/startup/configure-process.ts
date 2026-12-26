@@ -225,6 +225,10 @@ export function configureDevUserDataPath(isDev: boolean): void {
   }
 
   if (!isDev) {
+    // Isolate packaged Orca My from official Orca.app's userData directory.
+    if (!app.commandLine.hasSwitch('user-data-dir')) {
+      app.setPath('userData', join(app.getPath('appData'), 'orca-my'))
+    }
     return
   }
   const overrideUserDataPath = process.env.ORCA_DEV_USER_DATA_PATH
@@ -285,6 +289,10 @@ export function installDevParentDisconnectQuit(isDev: boolean): void {
 
 export function installDevParentWatchdog(isDev: boolean): void {
   if (!isDev) {
+    // Isolate packaged Orca My from official Orca.app's userData directory.
+    if (!app.commandLine.hasSwitch('user-data-dir')) {
+      app.setPath('userData', join(app.getPath('appData'), 'orca-my'))
+    }
     return
   }
 
@@ -322,6 +330,10 @@ export function installDevParentWatchdog(isDev: boolean): void {
 
 export function installDevParentSignalQuit(isDev: boolean): void {
   if (!isDev) {
+    // Isolate packaged Orca My from official Orca.app's userData directory.
+    if (!app.commandLine.hasSwitch('user-data-dir')) {
+      app.setPath('userData', join(app.getPath('appData'), 'orca-my'))
+    }
     return
   }
 

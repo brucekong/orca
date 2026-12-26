@@ -22,6 +22,7 @@ import {
   removeBotFolderFromAllSpaces,
   removeBotFromAllSpaces,
   removeRepoFromAllSpaces,
+  reorderSpaces,
   toggleBotInSpace,
   toggleRepoInSpace
 } from './sidebar-spaces-membership'
@@ -52,6 +53,7 @@ export {
   removeBotFolderFromAllSpaces,
   removeBotFromAllSpaces,
   removeRepoFromAllSpaces,
+  reorderSpaces,
   toggleBotInSpace,
   toggleRepoInSpace
 }
@@ -234,7 +236,7 @@ export function createSidebarSpace(input: {
   const space: SidebarSpace = {
     id,
     name: input.name.trim() || 'Space',
-    icon: input.icon.trim() || '💼',
+    icon: input.icon.trim() || 'layers',
     botKeys: Array.from(new Set(input.botKeys ?? [])),
     repoIds: Array.from(new Set(input.repoIds ?? []))
   }

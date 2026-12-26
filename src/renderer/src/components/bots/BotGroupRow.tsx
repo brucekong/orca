@@ -206,7 +206,7 @@ function BotGroupHoverDetails({
       <div className="flex flex-col gap-1.5">
         {members.map((bot) => (
           <div key={botRefKey(bot)} className="flex items-center gap-2 text-xs text-foreground">
-            <BotAvatar bot={bot} className="size-5 rounded text-2xs" />
+            <BotAvatar bot={bot} interactive={false} className="size-5 rounded text-2xs" />
             <span className="min-w-0 truncate">{bot.name}</span>
           </div>
         ))}

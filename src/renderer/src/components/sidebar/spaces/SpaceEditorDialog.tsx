@@ -3,6 +3,12 @@ import { Bot as BotIcon, FolderGit2, Trash2, Users } from 'lucide-react'
 import { getSpaceNomiConfig, setSpaceNomiConfig } from '@/components/nomi/space-nomi-store'
 import type { BotNomiConfig } from '../../../../../shared/bots/bot-nomi-config'
 import { SpaceNomiSection } from './SpaceNomiSection'
+import {
+  DEFAULT_SPACE_ICON_ID,
+  SPACE_ICON_OPTIONS,
+  SpaceIcon,
+  resolveSpaceIconId
+} from './space-icons'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -29,21 +35,6 @@ import {
   type SidebarSpace
 } from './sidebar-spaces-store'
 
-const SPACE_PRESET_ICONS = [
-  '💼',
-  '🚀',
-  '🤖',
-  '🛠️',
-  '🧪',
-  '📚',
-  '🎮',
-  '🏠',
-  '✨',
-  '🔥',
-  '⚡',
-  '🌿'
-] as const
-
 type SpaceEditorDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -62,7 +53,7 @@ export function SpaceEditorDialog({
   const { spaces } = useSidebarSpaces()
 
   const [name, setName] = useState('')
-  const [icon, setIcon] = useState<string>(SPACE_PRESET_ICONS[0])
+  const [icon, setIcon] = useState<string>(DEFAULT_SPACE_ICON_ID)
   const [selectedBotKeys, setSelectedBotKeys] = useState<Set<string>>(() => new Set())
   const [selectedRepoIds, setSelectedRepoIds] = useState<Set<string>>(() => new Set())
   const [nomiConfig, setNomiConfig] = useState<BotNomiConfig | null>(null)
@@ -74,7 +65,7 @@ export function SpaceEditorDialog({
     }
     if (editingSpace) {
       setName(editingSpace.name)
-      setIcon(editingSpace.icon)
+      setIcon(resolveSpaceIconId(editingSpace.icon))
       setSelectedBotKeys(new Set(editingSpace.botKeys))
       setSelectedRepoIds(new Set(editingSpace.repoIds))
       const existingNomi = getSpaceNomiConfig(editingSpace.id)
@@ -82,7 +73,7 @@ export function SpaceEditorDialog({
       setNomiExpanded(false)
     } else {
       setName('')
-      setIcon(SPACE_PRESET_ICONS[0])
+      setIcon(DEFAULT_SPACE_ICON_ID)
       setSelectedBotKeys(new Set())
       setSelectedRepoIds(new Set())
       setNomiConfig(null)
@@ -212,12 +203,12 @@ export function SpaceEditorDialog({
                 {t('sidebar.spaces.nameAndIcon', 'Name & Icon')}
               </label>
               <div className="flex items-center gap-2">
-                <Input
-                  value={icon}
-                  onChange={(e) => setIcon(e.target.value.slice(0, 4))}
-                  className="h-8 w-11 shrink-0 px-1 text-center text-base"
-                  aria-label={t('sidebar.spaces.iconInput', 'Space icon')}
-                />
+                <div
+                  aria-hidden="true"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-md border border-border bg-muted/40 text-foreground"
+                >
+                  <SpaceIcon icon={icon} className="size-4" />
+                </div>
                 <Input
                   autoFocus
                   value={name}
@@ -226,23 +217,28 @@ export function SpaceEditorDialog({
                   className="h-8 flex-1 text-sm"
                 />
               </div>
-              <div className="flex flex-wrap gap-1 pt-1">
-                {SPACE_PRESET_ICONS.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => setIcon(preset)}
-                    className={cn(
-                      'flex size-7 items-center justify-center rounded-md text-sm transition-colors',
-                      icon === preset
-                        ? 'bg-accent text-accent-foreground ring-1 ring-ring/50'
-                        : 'hover:bg-accent/60'
-                    )}
-                    aria-label={`Select icon ${preset}`}
-                  >
-                    {preset}
-                  </button>
-                ))}
+              <div className="grid grid-cols-10 gap-1 pt-1">
+                {SPACE_ICON_OPTIONS.map((preset) => {
+                  const selected = resolveSpaceIconId(icon) === preset.id
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setIcon(preset.id)}
+                      title={preset.label}
+                      aria-label={`Select icon ${preset.label}`}
+                      aria-pressed={selected}
+                      className={cn(
+                        'flex size-8 items-center justify-center rounded-md transition-colors',
+                        selected
+                          ? 'bg-accent text-foreground ring-1 ring-ring/60'
+                          : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+                      )}
+                    >
+                      <preset.Icon className="size-4" strokeWidth={selected ? 2.1 : 1.85} />
+                    </button>
+                  )
+                })}
               </div>
             </div>
 
@@ -286,10 +282,12 @@ export function SpaceEditorDialog({
                             <span className="min-w-0 flex-1 truncate">{item.label}</span>
                             {otherSpaces.length > 0 ? (
                               <span
-                                className="shrink-0 text-2xs text-muted-foreground"
+                                className="inline-flex shrink-0 items-center gap-1 text-muted-foreground"
                                 title={otherSpaces.map((s) => s.name).join(', ')}
                               >
-                                {otherSpaces.map((s) => s.icon).join('')}
+                                {otherSpaces.map((s) => (
+                                  <SpaceIcon key={s.id} icon={s.icon} className="size-3" />
+                                ))}
                               </span>
                             ) : null}
                           </label>
@@ -322,10 +320,12 @@ export function SpaceEditorDialog({
                             <span className="min-w-0 flex-1 truncate">{repo.displayName}</span>
                             {otherSpaces.length > 0 ? (
                               <span
-                                className="shrink-0 text-2xs text-muted-foreground"
+                                className="inline-flex shrink-0 items-center gap-1 text-muted-foreground"
                                 title={otherSpaces.map((s) => s.name).join(', ')}
                               >
-                                {otherSpaces.map((s) => s.icon).join('')}
+                                {otherSpaces.map((s) => (
+                                  <SpaceIcon key={s.id} icon={s.icon} className="size-3" />
+                                ))}
                               </span>
                             ) : null}
                           </label>

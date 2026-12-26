@@ -169,7 +169,7 @@ export function senderBotAvatar(
 ) {
   return senderBotMark(
     sender,
-    bot ? <BotAvatar bot={bot} className={className} /> : null,
+    bot ? <BotAvatar bot={bot} interactive={false} className={className} /> : null,
     (identity) => <CarriedBotAvatar {...identity} className={className} />
   )
 }

@@ -48,7 +48,7 @@ export function normalizeSpace(raw: unknown): SidebarSpace | null {
   if (!name) {
     return null
   }
-  const icon = typeof record.icon === 'string' && record.icon.trim() ? record.icon.trim() : '💼'
+  const icon = typeof record.icon === 'string' && record.icon.trim() ? record.icon.trim() : 'layers'
   const botFolderIds = uniqueStrings(record.botFolderIds)
   return {
     id: record.id,

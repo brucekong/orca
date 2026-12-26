@@ -119,7 +119,7 @@ export function BotGroupReplyPicker({
               indicator="check"
               onSelect={() => void choose({ kind: 'bot', botId: bot.id })}
             >
-              <BotAvatar bot={bot} className="size-5" />
+              <BotAvatar bot={bot} interactive={false} className="size-5" />
               <span className="truncate" title={bot.name}>
                 {bot.name}
               </span>

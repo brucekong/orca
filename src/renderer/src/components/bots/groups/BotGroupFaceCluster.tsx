@@ -148,6 +148,7 @@ function ClusterFace({
       ) : 'member' in face.face ? (
         <BotAvatar
           bot={face.face.member}
+          interactive={false}
           size={compact ? 'small' : 'large'}
           className="size-full rounded-full"
           style={{ fontSize: compact ? face.font : 28 }}

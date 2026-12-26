@@ -12,7 +12,8 @@ import {
   moveBotToSpace,
   moveRepoToSpace,
   readSidebarSpacesSnapshot,
-  removeBotFolderFromAllSpaces
+  removeBotFolderFromAllSpaces,
+  reorderSpaces
 } from './sidebar-spaces-store'
 import { writeSidebarSpacesSnapshot } from './sidebar-spaces-snapshot'
 import { upsertAddedRepoWithProjectHostSetup } from '@/components/sidebar/project-admission/completion/add-repo-store-upsert'
@@ -243,5 +244,73 @@ describe('moveBotToSpace and moveRepoToSpace', () => {
     expect(
       readSidebarSpacesSnapshot().spaces.find((s) => s.id === 'spaceB')!.botFolderIds
     ).toBeUndefined()
+  })
+})
+
+describe('reorderSpaces', () => {
+  beforeEach(() => {
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        storage.set(key, value)
+      },
+      removeItem: (key: string) => {
+        storage.delete(key)
+      },
+      clear: () => {
+        storage.clear()
+      }
+    })
+
+    writeSidebarSpacesSnapshot({
+      spaces: [
+        { id: 'spaceA', name: 'Space A', icon: 'A', botKeys: [], repoIds: ['repo-1'] },
+        { id: 'spaceB', name: 'Space B', icon: 'B', botKeys: [], repoIds: ['repo-2'] },
+        { id: 'spaceC', name: 'Space C', icon: 'C', botKeys: [], repoIds: ['repo-3'] }
+      ],
+      activeSpaceId: 'spaceB',
+      lastActiveBySpaceId: {
+        spaceB: { kind: 'worktree', worktreeId: 'wt-b', hostId: null }
+      }
+    })
+  })
+
+  it('reorders spaces, persists to localStorage, and preserves activeSpaceId', () => {
+    expect(reorderSpaces(['spaceC', 'spaceA', 'spaceB'])).toBe(true)
+
+    const snapshot = readSidebarSpacesSnapshot()
+    expect(snapshot.spaces.map((s) => s.id)).toEqual(['spaceC', 'spaceA', 'spaceB'])
+    expect(snapshot.activeSpaceId).toBe('spaceB')
+    expect(snapshot.lastActiveBySpaceId.spaceB).toEqual({
+      kind: 'worktree',
+      worktreeId: 'wt-b',
+      hostId: null
+    })
+
+    const persisted = JSON.parse(localStorage.getItem('orca.sidebar.spaces.v1')!) as {
+      spaces: { id: string }[]
+      activeSpaceId: string
+    }
+    expect(persisted.spaces.map((s) => s.id)).toEqual(['spaceC', 'spaceA', 'spaceB'])
+    expect(persisted.activeSpaceId).toBe('spaceB')
+  })
+
+  it('ignores ALL_SPACE_ID, duplicates, and unknown IDs while preserving omitted spaces', () => {
+    expect(reorderSpaces([ALL_SPACE_ID, 'spaceC', 'unknown', 'spaceC'])).toBe(true)
+    expect(readSidebarSpacesSnapshot().spaces.map((s) => s.id)).toEqual([
+      'spaceC',
+      'spaceA',
+      'spaceB'
+    ])
+  })
+
+  it('returns false when order is unchanged', () => {
+    expect(reorderSpaces(['spaceA', 'spaceB', 'spaceC'])).toBe(false)
+    expect(readSidebarSpacesSnapshot().spaces.map((s) => s.id)).toEqual([
+      'spaceA',
+      'spaceB',
+      'spaceC'
+    ])
   })
 })

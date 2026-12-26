@@ -10,12 +10,7 @@ import { botFallback } from '../../../../../shared/bots/avatars/bot-avatar-fallb
 import { parseBotAvatar, type BotMascotId } from '../../../../../shared/bot-avatar'
 import { wornBotOutfit } from '../../../../../shared/bots/avatars/bot-avatar-outfit'
 import type { BotOutfitArt, BotPictureSize } from './bot-mascot-look'
-import {
-  BotMascotBitmapTile,
-  BotPictureGeneratingVeil,
-  DressedBotMascotTile,
-  OutfitArt
-} from './BotMascotBitmapTile'
+import { BotPictureGeneratingVeil, DressedBotMascotTile, OutfitArt } from './BotMascotBitmapTile'
 import { useBotPictureGenerating } from './avatar-generation-requests'
 import { useActiveSpaceNomiConfig } from '@/components/nomi/space-nomi-store'
 import { getNomiMotionClass, useNomiMotionPaused } from '@/components/nomi/nomi-motion'
@@ -38,6 +33,16 @@ export function resolveBotNomiConfig(
     return null
   }
   return defaultBotNomiConfig(bot.id)
+}
+
+/** Resolve the effective NOMI config including any active Space NOMI override. */
+export function useResolvedBotNomiConfig(
+  bot: Pick<Bot, 'id' | 'avatar' | 'nomiConfig'>
+): BotNomiConfig | null {
+  const baseNomiConfig = resolveBotNomiConfig(bot)
+  const canUseSpaceNomi = bot.nomiConfig === undefined && baseNomiConfig !== null
+  const spaceNomiConfig = useActiveSpaceNomiConfig(canUseSpaceNomi)
+  return canUseSpaceNomi && spaceNomiConfig ? spaceNomiConfig : baseNomiConfig
 }
 
 type BotAvatarBot = Pick<
@@ -99,10 +104,7 @@ function BotCustomAvatar({
   /** Enables rendering fullscreen NOMI special effects anchored to this avatar. */
   fullscreenFx?: boolean
 }): React.JSX.Element {
-  const baseNomiConfig = resolveBotNomiConfig(bot)
-  const canUseSpaceNomi = bot.nomiConfig === undefined && baseNomiConfig !== null
-  const spaceNomiConfig = useActiveSpaceNomiConfig(canUseSpaceNomi)
-  const nomiConfig = canUseSpaceNomi && spaceNomiConfig ? spaceNomiConfig : baseNomiConfig
+  const nomiConfig = useResolvedBotNomiConfig(bot)
   const look = useBotAvatarLook(bot, size)
   return (
     <BotAvatarTile
@@ -188,9 +190,11 @@ export function CarriedBotAvatar({
   const parsed = parseBotAvatar(avatar)
   if (parsed?.kind === 'mascot') {
     return (
-      <BotMascotBitmapTile
-        id={parsed.id}
-        color={null}
+      <BotAvatarTile
+        src={null}
+        nomiConfig={defaultBotNomiConfig(name)}
+        interactive={false}
+        fallback={botFallback({ name, avatar })}
         className={cn('size-6 rounded-md', className)}
       />
     )

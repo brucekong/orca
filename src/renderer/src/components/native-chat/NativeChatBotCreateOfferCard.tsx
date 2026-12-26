@@ -11,13 +11,12 @@ import { useBots, useCardBot } from '@/lib/bot-catalog'
 import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { cn } from '@/lib/class-names'
 import { BotAvatar, BotAvatarTile } from '../bots/avatars/BotAvatar'
-import { BOT_MASCOT_URLS } from '../bots/avatars/bot-mascots'
+import { defaultBotNomiConfig } from '../../../../shared/bots/bot-nomi-config'
 import { botErrorMessage } from '../bots/bot-presentation'
 import { useBotOfferCard } from '../bots/requests/use-bot-offer-card'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { BotOfferWarning, NativeChatBotOfferHost } from './NativeChatBotOfferHost'
-import { isBotMascotId } from '../../../../shared/bot-avatar'
 import { botInitial } from '../../../../shared/bots/avatars/bot-avatar-fallback'
 import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { AgentIcon } from '../agent/icons/AgentIcon'
@@ -82,9 +81,15 @@ export function ProposalAvatar({
   proposal: BotProposal
   className?: string
 }): React.JSX.Element {
-  const src =
-    proposal.mascot && isBotMascotId(proposal.mascot) ? BOT_MASCOT_URLS[proposal.mascot] : null
-  return <BotAvatarTile src={src} fallback={botInitial(proposal.name)} className={className} />
+  return (
+    <BotAvatarTile
+      src={null}
+      nomiConfig={defaultBotNomiConfig(proposal.name)}
+      interactive={false}
+      fallback={botInitial(proposal.name)}
+      className={className}
+    />
+  )
 }
 
 type OfferCardProps = {
@@ -185,7 +190,7 @@ function OfferCard({
       <NativeChatCardFrame
         avatar={
           created ? (
-            <BotAvatar bot={created} className="mt-0.5 size-8 rounded-lg" />
+            <BotAvatar bot={created} interactive={false} className="mt-0.5 size-8 rounded-lg" />
           ) : (
             <ProposalAvatar proposal={proposal} />
           )

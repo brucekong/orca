@@ -103,7 +103,7 @@ export function useBotGroupComposerRoom(
           ...memberBots.map((bot) => ({
             name: bot.name,
             recentKey: botRefKey(bot),
-            icon: <BotAvatar bot={bot} className="size-5 shrink-0" />
+            icon: <BotAvatar bot={bot} interactive={false} className="size-5 shrink-0" />
           })),
           {
             name: 'everyone',

@@ -1,5 +1,9 @@
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-identity'
-import { readSidebarSpacesSnapshot, updateSidebarSpacesSnapshot } from './sidebar-spaces-snapshot'
+import {
+  readSidebarSpacesSnapshot,
+  updateSidebarSpacesSnapshot,
+  writeSidebarSpacesSnapshot
+} from './sidebar-spaces-snapshot'
 import {
   ALL_SPACE_ID,
   addBotAndLinkedRepos,
@@ -168,4 +172,40 @@ export function removeBotFolderFromAllSpaces(folderId: string): void {
 export function assignBotFolderToActiveSpace(folderId: string): boolean {
   const spaceId = activeCustomSpaceId()
   return spaceId ? moveBotFolderToSpace(spaceId, folderId) : false
+}
+
+export function reorderSpaces(orderedIds: readonly string[]): boolean {
+  const prev = readSidebarSpacesSnapshot()
+  if (prev.spaces.length <= 1) {
+    return false
+  }
+  const byId = new Map(prev.spaces.map((space) => [space.id, space]))
+  const nextSpaces: SidebarSpace[] = []
+  const seen = new Set<string>()
+  for (const id of orderedIds) {
+    if (id === ALL_SPACE_ID || seen.has(id)) {
+      continue
+    }
+    const space = byId.get(id)
+    if (space) {
+      seen.add(id)
+      nextSpaces.push(space)
+    }
+  }
+  for (const space of prev.spaces) {
+    if (!seen.has(space.id)) {
+      nextSpaces.push(space)
+    }
+  }
+  const unchanged =
+    nextSpaces.length === prev.spaces.length &&
+    nextSpaces.every((space, index) => space.id === prev.spaces[index]?.id)
+  if (unchanged) {
+    return false
+  }
+  writeSidebarSpacesSnapshot({
+    ...prev,
+    spaces: nextSpaces
+  })
+  return true
 }

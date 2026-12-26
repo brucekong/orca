@@ -100,7 +100,7 @@ export function BotGroupApprovalDock({
       }
     >
       {waiting.length > 1 ? (
-        <div className="mx-auto w-full max-w-3xl shrink-0 px-4">
+        <div className="mx-auto w-full max-w-(--chat-content-max-width) shrink-0 px-3 sm:px-4">
           <Select value={member.botId} onValueChange={setSelected}>
             <SelectTrigger className="h-8 w-fit">
               <SelectValue />
@@ -115,7 +115,7 @@ export function BotGroupApprovalDock({
           </Select>
         </div>
       ) : (
-        <div className="mx-auto w-full max-w-3xl shrink-0 px-4 text-xs text-chat-foreground-faint">
+        <div className="mx-auto w-full max-w-(--chat-content-max-width) shrink-0 px-3 text-xs text-chat-foreground-faint sm:px-4">
           {memberName(member.botId)} {t('bots.groups.needsYou', '· Needs you')}
         </div>
       )}

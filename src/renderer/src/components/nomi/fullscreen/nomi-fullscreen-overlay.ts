@@ -20472,7 +20472,7 @@ export function renderNomiFullscreenOverlay(params: NomiFullscreenOverlayParams)
       ocx.restore()
       return
     }
-    if (curHat === 'libai') {
+    if ((curHat as string) === 'libai') {
       if (progress <= 0.06 || progress >= 0.97) return
       const variant = getHatSkillVariant('libai', activeOverlaySlotSig()?.token ?? 0, 3)
       const box = overlayBox()!
@@ -20892,7 +20892,7 @@ export function renderNomiFullscreenOverlay(params: NomiFullscreenOverlayParams)
       ocx.restore()
       return
     }
-    if (curHat === 'kai') {
+    if ((curHat as string) === 'kai') {
       if (progress <= 0.06 || progress >= 0.97) return
       const variant = getHatSkillVariant('kai', activeOverlaySlotSig()?.token ?? 0, 3)
       const box = overlayBox()!

@@ -12,12 +12,11 @@ import {
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { defaultBotNomiConfig } from '../../../../../shared/bots/bot-nomi-config'
 import { isBotMascotId } from '../../../../../shared/bot-avatar'
 import { botInitial } from '../../../../../shared/bots/avatars/bot-avatar-fallback'
 import type { BotShareReview } from '../../../../../shared/bots/sharing/bot-share-received'
 import { BotAvatarTile } from '../avatars/BotAvatar'
-import { DressedBotMascotTile } from '../avatars/BotMascotBitmapTile'
-import { wornBotOutfit } from '../../../../../shared/bots/avatars/bot-avatar-outfit'
 import { botShareCheckSummary, botShareFlagLabel, botShareFlagPage } from './bot-share-flags'
 import type { BotShareFlagSpot } from '../../../../../shared/bots/sharing/bot-share-flag-spots'
 import {
@@ -39,19 +38,11 @@ function ReviewPicture({ review }: { review: BotShareReview }): React.JSX.Elemen
   const avatar = review.bot.avatar
   const shared = !review.avatarDataUrl && avatar && 'mascot' in avatar ? avatar : null
   const mascotId = shared && isBotMascotId(shared.mascot) ? shared.mascot : null
-  if (mascotId) {
-    return (
-      <DressedBotMascotTile
-        id={mascotId}
-        color={shared?.color}
-        outfit={wornBotOutfit(shared?.outfit)}
-        className="size-11 shrink-0 rounded-lg"
-      />
-    )
-  }
   return (
     <BotAvatarTile
       src={review.avatarDataUrl ?? null}
+      nomiConfig={!review.avatarDataUrl && mascotId ? defaultBotNomiConfig(review.bot.name) : null}
+      interactive={false}
       fallback={botInitial(review.bot.name)}
       className="size-11 shrink-0 rounded-lg"
     />

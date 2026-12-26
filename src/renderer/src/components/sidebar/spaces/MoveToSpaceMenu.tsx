@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { requestOpenSpaceEditor } from './SidebarSpacesBar'
+import { SpaceIcon } from './space-icons'
 import {
   moveBotToSpace,
   moveRepoToSpace,
@@ -62,9 +63,7 @@ export function MoveBotToSpaceContextMenuItem({ botKey }: { botKey: string }): R
                 moveBotToSpace(space.id, botKey)
               }}
             >
-              <span className="w-4 text-center text-xs leading-none" aria-hidden="true">
-                {space.icon}
-              </span>
+              <SpaceIcon icon={space.icon} className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate">{space.name}</span>
               {included ? <Check className="size-3.5 shrink-0 text-primary" /> : null}
             </ContextMenuItem>
@@ -118,9 +117,7 @@ export function MoveRepoToSpaceDropdownMenuItem({ repoId }: { repoId: string }):
                 moveRepoToSpace(space.id, repoId)
               }}
             >
-              <span className="w-4 text-center text-xs leading-none" aria-hidden="true">
-                {space.icon}
-              </span>
+              <SpaceIcon icon={space.icon} className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate">{space.name}</span>
               {included ? <Check className="size-3.5 shrink-0 text-primary" /> : null}
             </DropdownMenuItem>

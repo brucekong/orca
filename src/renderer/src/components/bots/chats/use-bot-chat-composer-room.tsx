@@ -106,7 +106,7 @@ export function useBotChatComposerRoom(
           key: botRefKey(bot),
           id: bot.id,
           recentKey: botRefKey(bot),
-          icon: <BotAvatar bot={bot} className="size-5 shrink-0" />,
+          icon: <BotAvatar bot={bot} interactive={false} className="size-5 shrink-0" />,
           ...(detail ? { detail } : {}),
           ...(hostBadge
             ? {

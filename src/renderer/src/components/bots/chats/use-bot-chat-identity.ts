@@ -3,7 +3,7 @@ import { useListedBotHost } from '@/lib/bot-host-views'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import type { BotNomiConfig } from '../../../../../shared/bots/bot-nomi-config'
-import { resolveBotNomiConfig } from '../avatars/BotAvatar'
+import { useResolvedBotNomiConfig } from '../avatars/BotAvatar'
 import { useBotAvatarLook } from '../avatars/bot-avatar-image'
 import type { BotOutfitArt } from '../avatars/bot-mascot-look'
 import { botFallback } from '../../../../../shared/bots/avatars/bot-avatar-fallback'
@@ -73,12 +73,13 @@ export function useBotChatOwner(
   const id = turnBot?.id
   const name = turnBot?.name ?? null
   const fallback = turnBot ? botFallback(turnBot) : null
-  const nomiConfig = turnBot ? resolveBotNomiConfig(turnBot) : null
-  const nomiConfigKey = nomiConfig ? JSON.stringify(nomiConfig) : null
+  const nomiConfig = useResolvedBotNomiConfig(turnBot ?? NO_BOT_AVATAR)
+  const effectiveNomiConfig = turnBot ? nomiConfig : null
+  const nomiConfigKey = effectiveNomiConfig ? JSON.stringify(effectiveNomiConfig) : null
   const identity = useMemo<BotChatIdentity | null>(
     () =>
       name !== null && fallback !== null
-        ? { id, name, src, outfit, nomiConfig, fallback }
+        ? { id, name, src, outfit, nomiConfig: effectiveNomiConfig, fallback }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by nomiConfigKey to avoid re-renders on bot object re-reads
     [id, name, src, outfit, nomiConfigKey, fallback]

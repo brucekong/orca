@@ -247,10 +247,8 @@ export abstract class RateLimitServiceAntigravityAccounts extends RateLimitServi
   }
 
   private ownsTarget(generation: number, key: string): boolean {
-    return (
-      generation === this.antigravityFetchGeneration &&
-      localAccountRuntimeTargetKey(this.antigravityFetchTarget) === key
-    )
+    const matchesTarget = localAccountRuntimeTargetKey(this.antigravityFetchTarget) === key
+    return generation === this.antigravityFetchGeneration && matchesTarget
   }
 
   protected async beginAntigravityAccountRead(
@@ -279,7 +277,9 @@ export abstract class RateLimitServiceAntigravityAccounts extends RateLimitServi
       this.updateState({ ...this.state, antigravity: res.unconfirmed })
       return 'unconfirmed'
     }
-    return { ...res.snapshot!, target, targetKey, signal, isStillValid, recorder, snapshotGen }
+    return res.snapshot
+      ? { ...res.snapshot, target, targetKey, signal, isStillValid, recorder, snapshotGen }
+      : null
   }
 
   protected async attributeAntigravityReading(

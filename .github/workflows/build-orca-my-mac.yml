@@ -1,0 +1,72 @@
+name: Build Orca My (macOS arm64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - brucekong/feat-migrate-nomi-bot
+  tags:
+    - 'orca-my-*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-orca-my-mac-${{ github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  ORCA_BACKGROUND_LAUNCH: '1'
+
+jobs:
+  build-mac-arm64:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            native/**/target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('native/**/Cargo.lock', 'native/rust-toolchain.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --cpu=current,arm64
+
+      - name: Build desktop & native & package macOS arm64
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          CSC_NAME: '-'
+        run: |
+          pnpm run build:desktop
+          pnpm run build:native
+          pnpm run ensure:electron-runtime
+          node config/scripts/desktop-distribution/macos/build-mac-local.mjs dmg zip --arm64
+
+      - name: Upload macOS arm64 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: orca-my-macos-arm64-${{ github.run_number }}
+          path: |
+            dist/orca-my-macos-arm64.dmg
+            dist/*-arm64-mac.zip
+          if-no-files-found: error
+          retention-days: 30

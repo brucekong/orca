@@ -91,6 +91,7 @@ export function NativeChatWorkingStatus({
         src={bot.nomiConfig ? null : bot.src}
         outfit={bot.nomiConfig ? null : bot.outfit}
         nomiConfig={bot.nomiConfig}
+        interactive={false}
         working={active}
         workIdentity={bot.id ? `bot:${bot.id}` : undefined}
         workStartedAt={startedAt}

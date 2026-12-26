@@ -26,6 +26,8 @@ import { useBotGroups } from '@/lib/bot-group-list'
 import { usePanelSidebarSpace } from './sidebar-space-panel-context'
 import { SidebarBotsEmptyState } from '@/components/bots/sidebar/SidebarBotsEmptyState'
 import { SpaceEditorDialog } from './SpaceEditorDialog'
+import { SpaceIcon } from './space-icons'
+import { useSpaceBarReorder } from './use-space-bar-reorder'
 import {
   ALL_SPACE_ID,
   deleteSidebarSpace,
@@ -159,6 +161,13 @@ export const SidebarSpacesBar = React.memo(function SidebarSpacesBar(): React.JS
   const repos = useAppStoreKey('repos')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingSpace, setEditingSpace] = useState<SidebarSpace | null>(null)
+  const {
+    dragState,
+    scrollContainerRef,
+    setSpaceButtonRef,
+    handleSpacePointerDown,
+    consumeSuppressedClick
+  } = useSpaceBarReorder(spaces)
 
   useEffect(() => {
     recordActiveTargetForCurrentSpace()
@@ -197,11 +206,15 @@ export const SidebarSpacesBar = React.memo(function SidebarSpacesBar(): React.JS
     <>
       <div
         data-sidebar-spaces-bar=""
-        className="flex items-center gap-1.5 border-t border-worktree-sidebar-border px-2 py-1.5"
+        className={cn(
+          'flex items-center gap-1.5 border-t border-worktree-sidebar-border px-2 py-1.5 [-webkit-app-region:no-drag]',
+          dragState && 'cursor-grabbing'
+        )}
       >
         <div
+          ref={scrollContainerRef}
           data-spaces-bar-scroll=""
-          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="relative flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <Tooltip>
             <TooltipTrigger asChild>
@@ -213,15 +226,16 @@ export const SidebarSpacesBar = React.memo(function SidebarSpacesBar(): React.JS
                 aria-pressed={activeSpaceId === ALL_SPACE_ID}
                 onClick={() => setActiveSidebarSpace(ALL_SPACE_ID, { restoreTarget: 'on-settle' })}
                 className={cn(
-                  'relative flex h-8 min-w-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'relative flex h-7 shrink-0 items-center justify-center gap-1.5 rounded-lg text-xs transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  spaces.length === 0 ? 'px-2' : 'w-7',
                   activeSpaceId === ALL_SPACE_ID
-                    ? 'bg-worktree-sidebar-foreground/14 text-worktree-sidebar-foreground shadow-sm ring-1 ring-worktree-sidebar-foreground/35'
+                    ? 'bg-worktree-sidebar-foreground/14 text-worktree-sidebar-foreground shadow-sm ring-1 ring-inset ring-worktree-sidebar-foreground/30'
                     : 'text-worktree-sidebar-foreground/70 hover:bg-worktree-sidebar-accent hover:text-worktree-sidebar-foreground'
                 )}
               >
                 <Inbox
-                  className="size-[17px] shrink-0"
-                  strokeWidth={activeSpaceId === ALL_SPACE_ID ? 2.2 : 1.8}
+                  className="size-[14px] shrink-0"
+                  strokeWidth={activeSpaceId === ALL_SPACE_ID ? 2.1 : 1.85}
                 />
                 {spaces.length === 0 ? (
                   <span className="text-2xs font-medium">
@@ -231,7 +245,7 @@ export const SidebarSpacesBar = React.memo(function SidebarSpacesBar(): React.JS
                 {activeSpaceId === ALL_SPACE_ID ? (
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute bottom-0.5 left-1/2 h-[2.5px] w-4 -translate-x-1/2 rounded-full bg-primary shadow-[0_0_6px_color-mix(in_oklab,var(--primary)_65%,transparent)]"
+                    className="pointer-events-none absolute bottom-[2px] left-1/2 h-[2px] w-3.5 -translate-x-1/2 rounded-full bg-primary shadow-[0_0_6px_color-mix(in_oklab,var(--primary)_65%,transparent)]"
                   />
                 ) : null}
               </button>
@@ -241,40 +255,50 @@ export const SidebarSpacesBar = React.memo(function SidebarSpacesBar(): React.JS
             </TooltipContent>
           </Tooltip>
 
-          {spaces.map((space) => {
+          {spaces.map((space, index) => {
             const isActive = activeSpaceId === space.id
+            const isDragging = dragState?.draggedId === space.id
             const itemCount = space.botKeys.length + space.repoIds.length
             return (
               <ContextMenu key={space.id}>
-                <Tooltip>
+                <Tooltip open={dragState ? false : undefined}>
                   <ContextMenuTrigger asChild>
                     <TooltipTrigger asChild>
                       <button
+                        ref={(node) => setSpaceButtonRef(space.id, node)}
                         type="button"
                         data-space-id={space.id}
                         data-space-active={isActive ? 'true' : undefined}
+                        data-space-dragging={isDragging ? 'true' : undefined}
                         aria-label={space.name}
                         aria-pressed={isActive}
-                        onClick={() =>
+                        onPointerDown={(event) => handleSpacePointerDown(event, space.id, index)}
+                        onClick={() => {
+                          if (consumeSuppressedClick(space.id)) {
+                            return
+                          }
                           setActiveSidebarSpace(space.id, { restoreTarget: 'on-settle' })
-                        }
+                        }}
                         className={cn(
-                          'relative flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg px-2 text-[17px] leading-none transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                          'relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring',
                           isActive
-                            ? 'bg-worktree-sidebar-foreground/14 text-worktree-sidebar-foreground shadow-sm ring-1 ring-worktree-sidebar-foreground/35'
-                            : 'text-worktree-sidebar-foreground/75 opacity-95 hover:bg-worktree-sidebar-accent hover:text-worktree-sidebar-foreground hover:opacity-100'
+                            ? 'bg-worktree-sidebar-foreground/14 text-worktree-sidebar-foreground shadow-sm ring-1 ring-inset ring-worktree-sidebar-foreground/30'
+                            : 'text-worktree-sidebar-foreground/70 hover:bg-worktree-sidebar-accent hover:text-worktree-sidebar-foreground',
+                          isDragging && 'scale-95 cursor-grabbing opacity-45'
                         )}
                       >
-                        <span
-                          aria-hidden="true"
-                          className={cn('transition-transform', isActive && 'scale-105')}
-                        >
-                          {space.icon}
-                        </span>
+                        <SpaceIcon
+                          icon={space.icon}
+                          strokeWidth={isActive ? 2.1 : 1.85}
+                          className={cn(
+                            'size-[14px] shrink-0 transition-transform',
+                            isActive && 'scale-105'
+                          )}
+                        />
                         {isActive ? (
                           <span
                             aria-hidden="true"
-                            className="pointer-events-none absolute bottom-0.5 left-1/2 h-[2.5px] w-4 -translate-x-1/2 rounded-full bg-primary shadow-[0_0_6px_color-mix(in_oklab,var(--primary)_65%,transparent)]"
+                            className="pointer-events-none absolute bottom-[2px] left-1/2 h-[2px] w-3.5 -translate-x-1/2 rounded-full bg-primary shadow-[0_0_6px_color-mix(in_oklab,var(--primary)_65%,transparent)]"
                           />
                         ) : null}
                       </button>
@@ -302,6 +326,14 @@ export const SidebarSpacesBar = React.memo(function SidebarSpacesBar(): React.JS
               </ContextMenu>
             )
           })}
+          {dragState && dragState.indicatorLeft !== null ? (
+            <span
+              aria-hidden="true"
+              data-space-drop-indicator=""
+              style={{ left: `${dragState.indicatorLeft}px` }}
+              className="pointer-events-none absolute top-1/2 z-10 h-5 w-[2px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-[0_0_6px_color-mix(in_oklab,var(--primary)_60%,transparent)] transition-[left] duration-75"
+            />
+          ) : null}
         </div>
 
         <Tooltip>

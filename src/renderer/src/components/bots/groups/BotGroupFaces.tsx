@@ -30,6 +30,7 @@ export function BotGroupFaces({
           <BotAvatar
             key={face.key}
             bot={face.face.member}
+            interactive={false}
             className="absolute rounded-full"
             style={style}
           />

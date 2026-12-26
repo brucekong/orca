@@ -40,6 +40,7 @@ export function BotGroupRemoteAsk({ ask }: { ask: RemoteAsk }): React.JSX.Elemen
             avatarColor: ask.avatarColor,
             avatarOutfit: ask.avatarOutfit
           }}
+          interactive={false}
           className="size-6 shrink-0 rounded-md text-xs"
         />
         {/* The name gives way first: the status is short and says where the question stands. */}
