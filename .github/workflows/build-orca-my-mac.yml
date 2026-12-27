@@ -49,7 +49,9 @@ jobs:
             ${{ runner.os }}-cargo-
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --cpu=current,arm64
+        run: |
+          pnpm install --frozen-lockfile --cpu=current,arm64
+          pnpm -C mobile install --frozen-lockfile
 
       - name: Build desktop & native & package macOS arm64
         env:
