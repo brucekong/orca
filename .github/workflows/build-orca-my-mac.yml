@@ -17,6 +17,7 @@ concurrency:
 
 env:
   ORCA_BACKGROUND_LAUNCH: '1'
+  ELECTRON_MIRROR: 'https://npmmirror.com/mirrors/electron/'
 
 jobs:
   build-mac-arm64:
