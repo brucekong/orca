@@ -1,10 +1,10 @@
 import { useAppStore } from '../../../store/index'
 import type { Tab } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
-import { resolveBrowserSessionTabTarget } from '../browser/browser-session-tab-target'
-import { resolveWindowTabIdForHostTab } from '../session-tabs/host-session-tab-target'
+import { resolveBrowserSessionTabTarget } from '@/app-shell/ipc-events/browser/browser-session-tab-target'
+import { resolveWindowTabIdForHostTab } from '@/app-shell/ipc-events/session-tabs/host-session-tab-target'
 import { revealWorkspaceSurface } from '@/lib/workspace/activation/workspace-surface-reveal'
-import { isBotPage } from '@/components/bots/workspaces/bot-workspace'
-import { isBotGroupMemberSession } from '../../../../../shared/bots/bot-group'
+import { isBotPage } from '@/lib/bots/workspaces/bot-workspace'
+import { isBotGroupMemberSession } from '../../../../../shared/bots/groups/bot-group'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { writeNativeChatViewMemory } from '@/components/native-chat/pane/ownership/native-chat-view-memory'
 import { roomTab, roomTabIsElsewhere } from '@/lib/bot-group-catalog'
@@ -87,7 +87,8 @@ export function handleFocusEditorTab({
   paneKey,
   userInitiated,
   inPlace,
-  scrollToLatestReplyStart
+  scrollToLatestReplyStart,
+  roomMemberSessionId
 }: {
   tabId: string
   worktreeId: string
@@ -95,6 +96,7 @@ export function handleFocusEditorTab({
   userInitiated?: boolean
   inPlace?: boolean
   scrollToLatestReplyStart?: boolean
+  roomMemberSessionId?: string
 }): void {
   const localTabId = resolveWindowTabIdForHostTab(worktreeId, tabId)
   const store = useAppStore.getState()
@@ -117,38 +119,39 @@ export function handleFocusEditorTab({
   ) {
     return
   }
+  const chatSessionId =
+    roomMemberSessionId ?? (userInitiated && !tab ? structuredAgentSessionIdOfTab(tabId) : null)
+  if (chatSessionId && (isBotGroupMemberSession(chatSessionId) || isBotPage(worktreeId))) {
+    // A bot's thread or run chat, or a bot group member (whose group's folder is no bot's home),
+    // has no tab here; it opens the way Session History opens one.
+    const replyTarget =
+      wantsLatestReplyStart && !isBotGroupMemberSession(chatSessionId)
+        ? requestNotificationLatestReplyStart(chatSessionId)
+        : null
+    void import('@/lib/agent-session/open/activate-ai-vault-structured-session')
+      .then(async ({ activateAiVaultStructuredSession }) => {
+        const session = {
+          structuredSession: { sessionId: chatSessionId, workspaceId: worktreeId }
+        }
+        const opened = await activateAiVaultStructuredSession(session)
+        if (opened) {
+          syncSidebarSpaceToActiveTarget()
+          // Only a notification click names the pane.
+          if (paneKey) {
+            showLatestInFrontRoom(session)
+          }
+        } else if (replyTarget) {
+          consumeNotificationLatestReplyStart(replyTarget)
+        }
+      })
+      .catch(() => {
+        if (replyTarget) {
+          consumeNotificationLatestReplyStart(replyTarget)
+        }
+      })
+    return
+  }
   if (!tab) {
-    const chatSessionId = userInitiated ? structuredAgentSessionIdOfTab(tabId) : null
-    if (chatSessionId && (isBotGroupMemberSession(chatSessionId) || isBotPage(worktreeId))) {
-      // A bot's thread or run chat, or a bot group member (whose group's folder is no bot's home),
-      // has no tab here; it opens the way Session History opens one.
-      const replyTarget =
-        wantsLatestReplyStart && !isBotGroupMemberSession(chatSessionId)
-          ? requestNotificationLatestReplyStart(chatSessionId)
-          : null
-      void import('@/lib/agent-session/open/activate-ai-vault-structured-session')
-        .then(async ({ activateAiVaultStructuredSession }) => {
-          const session = {
-            structuredSession: { sessionId: chatSessionId, workspaceId: worktreeId }
-          }
-          const opened = await activateAiVaultStructuredSession(session)
-          if (opened) {
-            syncSidebarSpaceToActiveTarget()
-            // Only a notification click names the pane.
-            if (paneKey) {
-              showLatestInFrontRoom(session)
-            }
-          } else if (replyTarget) {
-            consumeNotificationLatestReplyStart(replyTarget)
-          }
-        })
-        .catch(() => {
-          if (replyTarget) {
-            consumeNotificationLatestReplyStart(replyTarget)
-          }
-        })
-      return
-    }
     if (userInitiated && isStructuredAgentSessionHostTabId(tabId)) {
       if (wantsLatestReplyStart && targetSessionId) {
         requestNotificationLatestReplyStart(targetSessionId)

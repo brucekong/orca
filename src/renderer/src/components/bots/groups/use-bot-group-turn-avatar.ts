@@ -5,7 +5,7 @@ import {
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import { botFallback } from '../../../../../shared/bots/avatars/bot-avatar-fallback'
-import type { BotGroupTurn } from '../../../../../shared/bots/bot-group'
+import type { BotGroupTurn } from '../../../../../shared/bots/groups/bot-group'
 import type { BotChatIdentity } from '../chats/use-bot-chat-identity'
 import { useBotAvatarLook } from '../avatars/bot-avatar-image'
 import { useResolvedBotNomiConfig } from '../avatars/BotAvatar'

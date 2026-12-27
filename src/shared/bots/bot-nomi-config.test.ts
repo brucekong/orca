@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { makeTestBot } from '../../main/bots/bot.test-fixture'
+import { makeTestBot } from '../../main/bots/core/bot.test-fixture'
 import { partitionPersistedBots } from '../bot-types'
 import { applyBotUpdates, BotUpdate } from '../rpc-contract/bots-params'
 import { DEFAULT_BOT_NOMI_CONFIG } from './bot-nomi-config'

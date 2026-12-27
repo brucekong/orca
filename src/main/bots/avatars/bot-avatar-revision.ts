@@ -20,7 +20,7 @@ import {
   type BotHomeFilesystem,
   botHomeFolder,
   writeBotHome
-} from '../bot-home'
+} from '../workspaces/bot-home'
 
 type RevisionHomes = { filesystem: BotHomeFilesystem; botsRoot: () => string }
 type AvatarUploadStore = {

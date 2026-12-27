@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy, Folder, GitBranch, LocateFixed } from 'lucide-react'
 import { BotAvatar } from '@/components/bots/avatars/BotAvatar'
-import { useBotForWorkspace } from '@/components/bots/workspaces/bot-workspace'
+import { useBotForWorkspace } from '@/lib/bots/workspaces/bot-workspace'
 import { RepoMark } from '@/components/repo/RepoMark'
 import { branchDisplayName } from '@/components/sidebar/workspace-card/identity/worktree-branch-display'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'

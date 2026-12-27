@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Inbox, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
-import { botSidebarEntryKey } from '@/components/bots/bot-sidebar-entry-keys'
+import { botSidebarEntryKey } from '@/components/bots/hosts/bot-sidebar-entry-keys'
 import { Button } from '@/components/ui/button'
 import {
   ContextMenu,

@@ -2,7 +2,7 @@
 
 import { useCallback, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { NativeChatRailItem } from '../rail/native-chat-message-rail-items'
-import type { NativeChatOlderPageResult } from '../history/native-chat-pagination'
+import type { NativeChatOlderPageResult } from '@/runtime/native-chat/session-read/native-chat-pagination'
 import { nativeChatSlotKeyAt } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 

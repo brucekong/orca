@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../../../../shared/bot-types'
 import { useAppStore } from '@/store'
 import { publishBots } from '@/lib/bot-catalog-snapshot'
-import { botSidebarEntryKey } from '@/components/bots/bot-sidebar-entry-keys'
+import { botSidebarEntryKey } from '@/components/bots/hosts/bot-sidebar-entry-keys'
 import {
   ALL_SPACE_ID,
   assignBotFolderToActiveSpace,

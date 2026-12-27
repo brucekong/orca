@@ -1,7 +1,7 @@
 import type {
   LocalhostWorktreeLabelResult,
   LocalhostWorktreeLabelRoute
-} from '../../../shared/workspace/ports/localhost-worktree-labels'
+} from '#shared/workspace/ports/localhost-worktree-labels'
 import type {
   WorkspacePortAdvertisedUrlChangedEvent,
   WorkspacePortFindFreeRequest,
@@ -12,7 +12,7 @@ import type {
   WorkspacePortPageProbeResult,
   WorkspacePortScanRequest,
   WorkspacePortScanResult
-} from '../../../shared/workspace/ports/workspace-ports'
+} from '#shared/workspace/ports/workspace-ports'
 
 export type WorkspacePortsApi = {
   scan: (args: WorkspacePortScanRequest) => Promise<WorkspacePortScanResult>

@@ -10,7 +10,7 @@ import {
   sanitizeAgentSessionAttachmentName
 } from '../../../shared/agent-session/agent-session-attachments'
 import { OWNER_ACTS_FOR } from '../../../shared/bots/access/bot-acts-for'
-import { botHome } from '../../../shared/bots/bot-home-of'
+import { botHome } from '../../../shared/bots/chats/bot-home-of'
 import type { Bot } from '../../../shared/bot-types'
 import type {
   QuickAskCaptureResult,
@@ -21,7 +21,7 @@ import type {
   QuickAskRecentDispatch,
   QuickAskSendRequest
 } from '../../../shared/quick-ask/quick-ask-types'
-import { runtimeBotChats, startBotSession } from '../../bots/bot-chat-session'
+import { runtimeBotChats, startBotSession } from '../../bots/chats/bot-chat-session'
 import { getAgentSessionAttachmentStore } from '../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { getStructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { ensurePersistedStructuredAgentSessionHostUnlessRefused } from '../../runtime/agent-session/installation/structured-agent-session-host-refusal'
@@ -169,7 +169,7 @@ export function resolveRecentDispatchStatus(
     return { ...base, status: 'running' }
   }
   const host = getStructuredAgentSessionHost()
-  const running = dispatch.sessionId ? (host?.agentRunning(dispatch.sessionId) ?? false) : false
+  const running = dispatch.sessionId ? (host?.reads.agentRunning(dispatch.sessionId) ?? false) : false
   const lastTurn = dispatch.sessionId
     ? readAgentSessionRecordStore()?.getRecord(dispatch.sessionId)?.lastTurn
     : undefined

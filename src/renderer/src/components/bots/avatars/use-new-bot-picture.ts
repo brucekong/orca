@@ -23,7 +23,7 @@ import {
   DEFAULT_BOT_NOMI_CONFIG,
   type BotNomiConfig
 } from '../../../../../shared/bots/bot-nomi-config'
-import { botErrorMessage } from '../bot-presentation'
+import { botErrorMessage } from '../core/bot-presentation'
 import { useBotMascotLook, type BotOutfitArt } from './bot-mascot-look'
 import {
   wornBotOutfit,

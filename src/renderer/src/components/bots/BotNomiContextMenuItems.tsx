@@ -15,7 +15,7 @@ import { updateBot } from '@/lib/bot-catalog'
 import type { Bot } from '../../../../shared/bot-types'
 import { defaultBotNomiConfig, type BotNomiConfig } from '../../../../shared/bots/bot-nomi-config'
 import { resolveBotNomiConfig } from './avatars/BotAvatar'
-import { botErrorMessage } from './bot-presentation'
+import { botErrorMessage } from './core/bot-presentation'
 
 /** Right-click context menu submenu for selecting a bot's NOMI role and accessories. */
 export function BotNomiContextMenuItems({

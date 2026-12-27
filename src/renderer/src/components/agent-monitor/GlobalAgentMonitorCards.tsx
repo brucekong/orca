@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { BotAvatar } from '@/components/bots/avatars/BotAvatar'
-import { commentOnBotItem } from '@/components/bots/items/use-bot-items'
+import { commentOnBotItem } from '@/components/bots/items/list/use-bot-items'
 import {
   activityThreadRowCopy,
   activityThreadStatusId,

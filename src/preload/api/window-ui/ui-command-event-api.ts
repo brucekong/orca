@@ -272,6 +272,8 @@ export type UiCommandEventApi = {
       inPlace?: boolean
       /** A notification click asks to bring the start of the latest reply into view. */
       scrollToLatestReplyStart?: boolean
+      /** This group member's chat opens as its room, even when it has a tab. */
+      roomMemberSessionId?: string
     }) => void
   ) => () => void
   onCloseSessionTab: (callback: (data: { tabId: string; worktreeId: string }) => void) => () => void

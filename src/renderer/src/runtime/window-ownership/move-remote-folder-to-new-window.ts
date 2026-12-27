@@ -1,6 +1,6 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
-import { findBotByWorkspace } from '@/components/bots/workspaces/bot-workspace'
+import { findBotByWorkspace } from '@/lib/bots/workspaces/bot-workspace'
 import { readHostBots } from '@/lib/bot-catalog'
 import { claimWindowItem } from '@/lib/workspace/ownership/window-ownership-client'
 import {

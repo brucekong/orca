@@ -1,4 +1,5 @@
 import { basename } from 'node:path'
+import { isOrcaDevProfile } from '#shared/cli/orca-dev-profile'
 import { RuntimeClientError } from '../../runtime/connection/types'
 
 // A packaged launcher and a shared tool process publish ORCA_CLI_COMMAND as their executable's path.
@@ -47,7 +48,7 @@ export async function flushOrchestrationStdout(): Promise<void> {
 export function isDevCliInvocation(): boolean {
   return (
     process.env.ORCA_DEV_CLI_INVOCATION === '1' ||
-    (process.env.ORCA_USER_DATA_PATH?.includes('orca-dev') ?? false) ||
+    isOrcaDevProfile(process.env) ||
     (process.env.ORCA_USER_DATA_PATH?.includes('orca-my') ?? false)
   )
 }
