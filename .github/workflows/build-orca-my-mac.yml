@@ -63,7 +63,7 @@ jobs:
           pnpm run build:desktop
           pnpm run build:native
           pnpm run ensure:electron-runtime
-          node config/scripts/desktop-distribution/macos/build-mac-local.mjs dmg zip --arm64
+          node config/scripts/desktop-distribution/macos/build-mac-local.mjs dmg zip --arm64 --publish never
 
       - name: Upload macOS arm64 artifacts
         uses: actions/upload-artifact@v4
