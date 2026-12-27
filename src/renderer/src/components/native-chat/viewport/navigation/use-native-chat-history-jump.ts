@@ -3,6 +3,22 @@
 import { useCallback, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { NativeChatRailItem } from '../rail/native-chat-message-rail-items'
 import type { NativeChatOlderPageResult } from '../history/native-chat-pagination'
+import { nativeChatSlotKeyAt } from '../../conversation/slots/native-chat-transcript-slot-selection'
+import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
+
+/** A waiting message's drawn row: those rows sit after the window, unindexed. */
+export function waitingRowOf(
+  container: HTMLElement | null,
+  waitingSlots: readonly NativeChatTranscriptSlot[],
+  messageId: string
+): HTMLElement | null {
+  const index = waitingSlots.findIndex(
+    (_, at) => nativeChatSlotKeyAt(waitingSlots, at) === messageId
+  )
+  return index === -1
+    ? null
+    : (container?.querySelector<HTMLElement>(`[data-native-chat-waiting-index="${index}"]`) ?? null)
+}
 
 /** Bound runaway paging beyond any expected session size. */
 export const NATIVE_CHAT_HISTORY_JUMP_MAX_PAGES = 1000

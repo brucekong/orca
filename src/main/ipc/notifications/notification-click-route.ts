@@ -108,7 +108,8 @@ export async function openNotificationClickRoute(
           tabId: paneTarget.tabId,
           worktreeId,
           paneKey,
-          userInitiated: true
+          userInitiated: true,
+          scrollToLatestReplyStart: true
         })
         return
       }

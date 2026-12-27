@@ -17,9 +17,14 @@ import {
   nativeChatSlotKeyAt
 } from '../../conversation/slots/native-chat-transcript-slot-selection'
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
-import { nativeChatRailJumpStep, useNativeChatHistoryJump } from './use-native-chat-history-jump'
+import {
+  nativeChatRailJumpStep,
+  useNativeChatHistoryJump,
+  waitingRowOf
+} from './use-native-chat-history-jump'
 import { useNativeChatRailJumpLanding } from './use-native-chat-rail-jump-landing'
 import { useNativeChatBotLinkJump } from './use-native-chat-bot-link-jump'
+import { useNativeChatNotificationReplyJump } from './use-native-chat-notification-reply-jump'
 import { useNativeChatMessageReveal } from './use-native-chat-message-reveal'
 import { useNativeChatReadingPosition } from './use-native-chat-reading-position'
 import type { NativeChatAlignEdge } from '../virtualization/use-native-chat-viewport-align'
@@ -28,20 +33,6 @@ import type { NativeChatNavigationRequest } from './use-native-chat-navigation-r
 
 export { useNativeChatNavigationRequest } from './use-native-chat-navigation-request'
 export type { NativeChatNavigationRequest } from './use-native-chat-navigation-request'
-
-/** A waiting message's drawn row: those rows sit after the window, unindexed. */
-function waitingRowOf(
-  container: HTMLElement | null,
-  waitingSlots: readonly NativeChatTranscriptSlot[],
-  messageId: string
-): HTMLElement | null {
-  const index = waitingSlots.findIndex(
-    (_, at) => nativeChatSlotKeyAt(waitingSlots, at) === messageId
-  )
-  return index === -1
-    ? null
-    : (container?.querySelector<HTMLElement>(`[data-native-chat-waiting-index="${index}"]`) ?? null)
-}
 
 export function useNativeChatNavigation({
   request,
@@ -210,17 +201,14 @@ export function useNativeChatNavigation({
     [beginNavigation, issue, nextRequestId, readerLeavesEnd]
   )
   const sequenceOfSlot = (slot: NativeChatTranscriptSlot | undefined): number | undefined => {
-    if (!slot) {
-      return undefined
-    }
-    const message =
-      slot.kind === 'subagent' ? subagentRows.get(slot.agentId)?.[0]?.message : slot.message
-    if (!message) {
-      return undefined
-    }
+    const message = slot
+      ? slot.kind === 'subagent'
+        ? subagentRows.get(slot.agentId)?.[0]?.message
+        : slot.message
+      : undefined
     return (
-      message.journalPosition?.sequence ??
-      journalItems?.find((item) => item.itemId === message.id)?.sequence
+      message?.journalPosition?.sequence ??
+      (message ? journalItems?.find((item) => item.itemId === message.id)?.sequence : undefined)
     )
   }
   const isRestoring = useNativeChatReadingPosition({
@@ -267,6 +255,16 @@ export function useNativeChatNavigation({
     cancelRailJump,
     releaseHistory,
     scrollToBottom
+  })
+  useNativeChatNotificationReplyJump({
+    isVisible,
+    session,
+    slots,
+    scrollRef,
+    readerAtEnd,
+    scrollToBottom,
+    beginNavigation,
+    request
   })
   // A Find hit's loaded row; older history pages from the live tail, never from an older window.
   const revealItem = useCallback(

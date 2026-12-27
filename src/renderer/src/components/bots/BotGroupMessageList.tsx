@@ -18,6 +18,11 @@ import { useBotGroupMessageRange } from './groups/use-bot-group-message-range'
 import { BotGroupTurn } from './BotGroupTurn'
 import { BotGroupRemoteAsk } from './groups/BotGroupRemoteAsk'
 import { BotGroupUnaskedLine } from './groups/BotGroupUnaskedLine'
+import {
+  isReplyFullyVisible,
+  isReplyStartClippedAbove,
+  NOTIFICATION_REPLY_TOP_INSET_PX
+} from '../native-chat/viewport/navigation/notification-reply-scroll'
 
 const BOT_GROUP_WINDOW_OVERSCAN = 6
 
@@ -194,12 +199,76 @@ export function BotGroupMessageList({
   // Restore only once the virtualizer itself has attached its scrollElement (after commit 2's
   // layout effect); before attachment getOffsetForIndex returns [0, 'start'].
   const attachedScrollElement = virtualizer.scrollElement
+  const pendingReplyStartCheckRef = useRef(false)
   useEffect(() => {
     if (showLatest && isVisible && attachedScrollElement && messages.length > 0) {
       restoredAnchorRef.current = true
+      pendingReplyStartCheckRef.current = true
       showLatest()
     }
   }, [attachedScrollElement, isVisible, messages.length, showLatest])
+  useEffect(() => {
+    if (!pendingReplyStartCheckRef.current || !isVisible || !attachedScrollElement) {
+      return
+    }
+    if (messages.length === 0) {
+      pendingReplyStartCheckRef.current = false
+      return
+    }
+    let cancelled = false
+    let frameId = 0
+    let attempts = 0
+    const lastIndex = messages.length - 1
+
+    const tryAlignLatestReplyStart = (): boolean => {
+      const scroller = scrollRef.current
+      if (!scroller) {
+        return false
+      }
+      const lastRow = scroller.querySelector<HTMLElement>(
+        `[data-bot-group-window] > [data-index="${lastIndex}"]`
+      )
+      if (!lastRow) {
+        return false
+      }
+      const turns = lastRow.querySelectorAll<HTMLElement>('section[data-group-turn]')
+      const target = turns.item(turns.length - 1) ?? lastRow
+      const scrollerRect = scroller.getBoundingClientRect()
+      const stickyTop = Number.parseFloat(scroller.style.scrollPaddingTop) || 0
+      const targetRect = target.getBoundingClientRect()
+      if (isReplyStartClippedAbove(scrollerRect, targetRect, stickyTop)) {
+        pendingReplyStartCheckRef.current = false
+        scrollMessageToTop(target, 'start', NOTIFICATION_REPLY_TOP_INSET_PX)
+        return true
+      }
+      if (isReplyFullyVisible(scrollerRect, targetRect, stickyTop)) {
+        pendingReplyStartCheckRef.current = false
+        return true
+      }
+      return false
+    }
+
+    const tick = (): void => {
+      if (cancelled || !pendingReplyStartCheckRef.current) {
+        return
+      }
+      if (tryAlignLatestReplyStart()) {
+        return
+      }
+      attempts += 1
+      if (attempts < 10) {
+        frameId = requestAnimationFrame(tick)
+      } else {
+        pendingReplyStartCheckRef.current = false
+      }
+    }
+
+    frameId = requestAnimationFrame(tick)
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(frameId)
+    }
+  }, [attachedScrollElement, isVisible, messages.length, scrollMessageToTop, scrollRef])
   useEffect(() => {
     if (restoredAnchorRef.current || !isVisible || messages.length === 0) {
       return

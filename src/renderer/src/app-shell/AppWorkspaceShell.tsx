@@ -258,15 +258,6 @@ export function AppWorkspaceShell(props: {
                 ) : null}
                 {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
                 <div className="relative flex flex-1 min-w-0 min-h-0 overflow-clip">
-                  {/* Use the window edge and account for the open header's bottom border. */}
-                  {showsFloatingRightSidebarToggle(layout) && (
-                    <div
-                      data-window-controls-inset=""
-                      className="fixed top-0 right-(--window-controls-width) z-10 flex h-(--app-header-height) items-center pb-px right-sidebar-header-no-drag"
-                    >
-                      <RightSidebarToggle />
-                    </div>
-                  )}
                   <div
                     ref={pageColumnRef}
                     data-app-page-column=""
@@ -318,7 +309,7 @@ export function AppWorkspaceShell(props: {
                   {layout.leftTitlebarChromeLayout.shouldMount && !layout.stackedSidebarOpen && (
                     <div
                       data-window-controls-inset=""
-                      className="titlebar-no-drag pointer-events-auto absolute top-0 z-30 flex h-(--app-header-height) items-center"
+                      className="titlebar-no-drag pointer-events-auto absolute top-0 z-30 flex h-(--app-header-height) items-center gap-1.5 pb-px"
                       style={
                         {
                           // Why: --window-controls-width keeps the toggle clear of the fixed window-controls overlay (138px on custom chrome, 0px otherwise); no internal spacer — one would cover the pane-actions Ellipsis button with an unclickable div.

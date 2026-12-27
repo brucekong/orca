@@ -212,6 +212,7 @@ export const uiTerminalAndSessionTabsApi = {
       paneKey?: string
       userInitiated?: boolean
       inPlace?: boolean
+      scrollToLatestReplyStart?: boolean
     }) => void
   ): (() => void) => {
     const listener = (
@@ -222,6 +223,7 @@ export const uiTerminalAndSessionTabsApi = {
         paneKey?: string
         userInitiated?: boolean
         inPlace?: boolean
+        scrollToLatestReplyStart?: boolean
       }
     ) => callback(data)
     return subscribeToIpc('ui:focusEditorTab', listener)

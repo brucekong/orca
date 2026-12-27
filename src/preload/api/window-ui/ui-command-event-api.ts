@@ -270,6 +270,8 @@ export type UiCommandEventApi = {
       userInitiated?: boolean
       /** The host selects a chat in its own worktree without showing that worktree. */
       inPlace?: boolean
+      /** A notification click asks to bring the start of the latest reply into view. */
+      scrollToLatestReplyStart?: boolean
     }) => void
   ) => () => void
   onCloseSessionTab: (callback: (data: { tabId: string; worktreeId: string }) => void) => () => void

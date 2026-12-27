@@ -40,7 +40,7 @@ export const RightSidebarToggle = memo(function RightSidebarToggle(): React.JSX.
       <Tooltip>
         <TooltipTrigger asChild>
           <button
-            className="sidebar-toggle relative mr-2"
+            className="sidebar-toggle titlebar-no-drag pointer-events-auto relative mr-2"
             onClick={toggleRightSidebar}
             onPointerEnter={RightSidebar.preload}
             onFocus={RightSidebar.preload}
