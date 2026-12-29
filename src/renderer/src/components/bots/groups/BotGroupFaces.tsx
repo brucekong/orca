@@ -7,23 +7,31 @@ import {
   BOT_GROUP_FACE_SLOT,
   type BotGroupFace
 } from '../../../../../shared/bots/groups/bot-group-face-layout'
-import { BotAvatar, BotAvatarTile } from '../avatars/BotAvatar'
+import { BOT_AVATAR_FRAME_CLASS_NAME, BotAvatar, BotAvatarTile } from '../avatars/BotAvatar'
 
 /** A group's overlapping member circles, laid out by one of the face layouts. */
 export function BotGroupFaces({
   faces: layout,
   className,
-  slot = BOT_GROUP_FACE_SLOT
+  slot = BOT_GROUP_FACE_SLOT,
+  framed = false
 }: {
   faces: readonly BotGroupFace<Bot>[]
   /** Sizes the slot the faces fill. */
   className: string
   /** The slot's side in px; the layout is drawn for BOT_GROUP_FACE_SLOT and scaled to it. */
   slot?: number
+  /** Wraps the cluster in a restrained circular surface aligned with sidebar bot tiles. */
+  framed?: boolean
 }): React.JSX.Element {
-  const faces = scaleBotGroupFaces(layout, slot / BOT_GROUP_FACE_SLOT)
-  return (
-    <span className={cn('relative block shrink-0', className)} data-testid="bot-group-faces">
+  const innerSlot = framed ? Math.round(slot * 0.72) : slot
+  const faces = scaleBotGroupFaces(layout, innerSlot / BOT_GROUP_FACE_SLOT)
+  const cluster = (
+    <span
+      className={cn('relative block shrink-0', !framed && className)}
+      style={framed ? { width: innerSlot, height: innerSlot } : undefined}
+      data-testid={framed ? undefined : 'bot-group-faces'}
+    >
       {faces.map((face, index) => {
         const style = botGroupFaceStyle(face, faces.slice(index + 1))
         return 'member' in face.face ? (
@@ -44,6 +52,21 @@ export function BotGroupFaces({
           />
         )
       })}
+    </span>
+  )
+  if (!framed) {
+    return cluster
+  }
+  return (
+    <span
+      className={cn(
+        'relative flex shrink-0 items-center justify-center',
+        BOT_AVATAR_FRAME_CLASS_NAME,
+        className
+      )}
+      data-testid="bot-group-faces"
+    >
+      {cluster}
     </span>
   )
 }

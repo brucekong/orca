@@ -143,6 +143,9 @@ export function useAppChromeLayout() {
   const titlebarLeftControlsRef = useRef<HTMLDivElement | null>(null)
   const [collapsedSidebarHeaderWidth, setCollapsedSidebarHeaderWidth] = useState(0)
   useLayoutEffect(() => {
+    if (!leftTitlebarChromeLayout.isFloating) {
+      return
+    }
     const controls = titlebarLeftControlsRef.current
     if (!controls) {
       return

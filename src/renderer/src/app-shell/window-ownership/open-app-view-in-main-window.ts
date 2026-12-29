@@ -51,6 +51,15 @@ function applyMainWindowViewRequest(
     case 'mobile':
       store.openMobilePage()
       return
+    case 'speakout':
+      store.openSpeakoutPage()
+      return
+    case 'forge':
+      store.openForgePage()
+      return
+    case 'fx':
+      store.openFxPage()
+      return
     case 'plugins':
       store.openPluginsPage()
       return

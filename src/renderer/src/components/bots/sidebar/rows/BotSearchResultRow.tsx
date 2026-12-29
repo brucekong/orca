@@ -194,8 +194,9 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
         <span className="mr-2 shrink-0">
           <BotGroupFaces
             faces={botGroupFaces(botGroupMemberBots(entry.group, bots), botRefKey)}
-            className="size-8"
-            slot={32}
+            framed
+            className="size-9"
+            slot={36}
           />
         </span>
       )}
@@ -204,7 +205,7 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
         <span className="flex min-w-0 items-center gap-1.5">
           <span
             className={cn(
-              'min-w-0 text-[13px] leading-5 font-medium',
+              'min-w-0 text-[13.5px] leading-5 font-semibold',
               nameRanges.length > 0 ? 'line-clamp-2 wrap-anywhere' : 'truncate',
               paused ? 'text-muted-foreground' : 'text-foreground'
             )}
@@ -220,7 +221,7 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
         {paused || detail ? (
           <span
             className={cn(
-              'text-xs leading-4 text-muted-foreground',
+              'text-[11.5px] leading-4 text-muted-foreground/75',
               snippet ? 'line-clamp-2 wrap-anywhere' : 'truncate'
             )}
           >
@@ -296,7 +297,8 @@ function BotResultPicture({
     >
       <BotAvatar
         bot={bot}
-        className="size-8 rounded-md text-sm"
+        framed
+        className="size-9 rounded-lg text-sm"
         style={botAvatarBadgeCutout(badge)}
       />
       <BotAvatarStatusBadge {...badge} />

@@ -179,6 +179,51 @@ export function createUiViewActions(set: AppStoreSet, get: AppStoreGet): Partial
       set((state) => ({
         activeView: state.previousViewBeforeMobile
       })),
+    openSpeakoutPage: () => {
+      if (!isMainWindow()) {
+        routeAppViewToMainWindow({ view: 'speakout' })
+        return
+      }
+      set((state) => ({
+        activeView: 'speakout',
+        previousViewBeforeSpeakout:
+          state.activeView === 'speakout' ? state.previousViewBeforeSpeakout : state.activeView
+      }))
+    },
+    closeSpeakoutPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeSpeakout
+      })),
+    openForgePage: () => {
+      if (!isMainWindow()) {
+        routeAppViewToMainWindow({ view: 'forge' })
+        return
+      }
+      set((state) => ({
+        activeView: 'forge',
+        previousViewBeforeForge:
+          state.activeView === 'forge' ? state.previousViewBeforeForge : state.activeView
+      }))
+    },
+    closeForgePage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeForge
+      })),
+    openFxPage: () => {
+      if (!isMainWindow()) {
+        routeAppViewToMainWindow({ view: 'fx' })
+        return
+      }
+      set((state) => ({
+        activeView: 'fx',
+        previousViewBeforeFx:
+          state.activeView === 'fx' ? state.previousViewBeforeFx : state.activeView
+      }))
+    },
+    closeFxPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeFx
+      })),
     openPluginsPage: () => {
       if (!isMainWindow()) {
         routeAppViewToMainWindow({ view: 'plugins' })

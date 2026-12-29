@@ -14,6 +14,14 @@ import {
   type Page
 } from './browser-page-memory-state'
 import { noteBrowserPageClosed, noteBrowserPageOpened } from './browser-page-partition-presence'
+import { isRailEmbeddedBrowserPageId } from '../../../shared/browser/rail-embedded-browser-page-id'
+import { forwardGuestMousePress } from './input/browser-guest-mouse-press'
+import { setupGuestShortcutForwarding } from './input/shortcuts/browser-guest-shortcut-forwarding'
+import {
+  canHistorySwipeNavigate,
+  routeHistorySwipe,
+  trackHistorySwipe
+} from './input/history-swipe-tracking'
 import { recordBrowserPageFirstLoad } from './browser-page-first-load'
 export { claimBrowserPageFirstLoad } from './browser-page-first-load'
 
@@ -34,6 +42,11 @@ export const guestLoads = new WeakMap<Electron.WebContents, Promise<void>>()
 let generation = 0
 const MARKER = 'data:text/html,orca-browser-attach-'
 let admittedAttach: Attach | null = null
+const railBrowserPageIdByWebContentsId = new Map<number, string>()
+
+export function getRailBrowserPageIdForWebContentsId(webContentsId: number): string | null {
+  return railBrowserPageIdByWebContentsId.get(webContentsId) ?? null
+}
 
 export function prepareBrowserPageAttach(
   pageId: string,
@@ -191,7 +204,45 @@ export function associateBrowserPageAttach(guest: Electron.WebContents): boolean
   attach.page.releaseThrottle = null
   attach.page.guest = guest
   renewHeldThrottle(attach.page)
+  const isRailBrowser = isRailEmbeddedBrowserPageId(attach.pageId)
+  let cleanupRailInput: (() => void) | null = null
+  if (isRailBrowser) {
+    const pageId = attach.pageId
+    const guestId = guest.id
+    railBrowserPageIdByWebContentsId.set(guestId, pageId)
+    const resolveRenderer = (): Electron.WebContents | null =>
+      !guest.isDestroyed() && guest.hostWebContents && !guest.hostWebContents.isDestroyed()
+        ? guest.hostWebContents
+        : null
+    const cleanupSwipe = trackHistorySwipe({
+      contents: guest,
+      isSuppressed: () => false,
+      canNavigate: (direction) =>
+        canHistorySwipeNavigate(resolveRenderer(), direction, { guest, browserPageId: pageId }),
+      onUpdate: (update) =>
+        routeHistorySwipe(resolveRenderer(), update, { guest, browserPageId: pageId })
+    })
+    const cleanupShortcuts = setupGuestShortcutForwarding({
+      browserTabId: pageId,
+      guest,
+      resolveRenderer,
+      isLocalRenderer: () => true
+    })
+    const onBeforeMouse = (_event: Electron.Event, mouse: Electron.MouseInputEvent): void => {
+      forwardGuestMousePress(guest, pageId, resolveRenderer, mouse)
+    }
+    guest.on('before-mouse-event', onBeforeMouse)
+    cleanupRailInput = () => {
+      railBrowserPageIdByWebContentsId.delete(guestId)
+      cleanupShortcuts()
+      cleanupSwipe()
+      if (!guest.isDestroyed()) {
+        guest.off('before-mouse-event', onBeforeMouse)
+      }
+    }
+  }
   guest.once('destroyed', () => {
+    cleanupRailInput?.()
     privateNavigations.discard(attach.token)
     pendingLoads.delete(guest)
     getBrowserPageIdleDiscard().destroyed(attach.pageId, guest.id)

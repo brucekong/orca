@@ -26,6 +26,11 @@ import { useHistoryNavigationPageTransition } from './chrome/use-history-navigat
 import { RightSidebarToggle } from './chrome/RightSidebarToggle'
 import { GlobalAgentStatusCapsule } from '@/components/agent-monitor/GlobalAgentStatusCapsule'
 import { TitlebarMainStrip } from './chrome/TitlebarMainStrip'
+import {
+  RAIL_EMBEDDED_BROWSER_IDS,
+  isRailEmbeddedBrowserSiteId,
+  type RailEmbeddedBrowserSiteId
+} from '../components/rail-embedded-browser/rail-embedded-browser-sites'
 import type { AppChromeLayout } from './chrome/use-app-chrome-layout'
 import type { LeftSidebarStyleVariables } from './appearance/left-sidebar-appearance'
 import type { FloatingWorkspacePanelState } from '../components/floating-terminal/workspace/use-floating-workspace-panel'
@@ -49,6 +54,9 @@ const ArtifactsPage = lazy(() => import('../components/artifacts/ArtifactsPage')
 const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/WorkspaceSpacePage'))
 const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
 const PluginsPage = lazy(() => import('../components/plugins/PluginsPage'))
+const RailEmbeddedBrowserPage = lazy(
+  () => import('../components/rail-embedded-browser/RailEmbeddedBrowserPage')
+)
 const Terminal = lazy(
   withTerminalWebglPrime(() => import('../components/terminal/workbench/Terminal'))
 )
@@ -136,7 +144,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'terminal' && creationLayoutActive && activePendingCreationId ? (
         <PendingCreationSurface
           creationId={activePendingCreationId}
-          reserveCollapsedSidebarHeaderSpace={layout.leftTitlebarChromeLayout.isFloating}
+          reserveCollapsedSidebarHeaderSpace={layout.leftTitlebarChromeLayout.shouldMount}
         />
       ) : null}
       {layout.showLanding ? <Landing /> : null}
@@ -187,6 +195,14 @@ export function AppWorkspaceShell(props: {
   }
   const shouldMountRightSidebar =
     layout.showRightSidebarControls && (layout.rightSidebarOpen || hasOpenedRightSidebar)
+
+  // Lazy-mount each rail embedded browser on first visit, then retain it hidden so its webview guest survives view switches.
+  const [openedRailBrowsers, setOpenedRailBrowsers] = useState<
+    Partial<Record<RailEmbeddedBrowserSiteId, true>>
+  >(() => (isRailEmbeddedBrowserSiteId(layout.activeView) ? { [layout.activeView]: true } : {}))
+  if (isRailEmbeddedBrowserSiteId(layout.activeView) && !openedRailBrowsers[layout.activeView]) {
+    setOpenedRailBrowsers((prev) => ({ ...prev, [layout.activeView]: true }))
+  }
 
   return (
     // Avoid active-worktree reset keys that remount whole surfaces during wake.
@@ -289,6 +305,38 @@ export function AppWorkspaceShell(props: {
                         </Suspense>
                       </TerminalWorkbenchContainer>
                     ) : null}
+                    {RAIL_EMBEDDED_BROWSER_IDS.map((siteId) =>
+                      openedRailBrowsers[siteId] ? (
+                        <div
+                          key={siteId}
+                          className={
+                            layout.activeView === siteId
+                              ? 'flex flex-1 min-w-0 min-h-0 flex-col'
+                              : 'hidden flex-1 min-w-0 min-h-0 flex-col'
+                          }
+                          inert={layout.activeView !== siteId}
+                          aria-hidden={layout.activeView !== siteId}
+                        >
+                          <Suspense fallback={null}>
+                            <RecoverableRenderErrorBoundary
+                              boundaryId={`page.${siteId}`}
+                              surface="page"
+                              resetKey={siteId}
+                              title={t('auto.App.b7a714db1e', 'This page hit an error.')}
+                              description={t(
+                                'auto.App.03a14f6b5b',
+                                'Retry the page or navigate to another Orca surface.'
+                              )}
+                            >
+                              <RailEmbeddedBrowserPage
+                                siteId={siteId}
+                                isVisible={layout.activeView === siteId}
+                              />
+                            </RecoverableRenderErrorBoundary>
+                          </Suspense>
+                        </div>
+                      ) : null
+                    )}
                     <Suspense fallback={null}>
                       <RecoverableRenderErrorBoundary
                         boundaryId={`page.${layout.activeView}`}

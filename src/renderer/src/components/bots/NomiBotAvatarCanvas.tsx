@@ -3,7 +3,11 @@ import type { BotNomiConfig } from '../../../../shared/bots/bot-nomi-config'
 import type { NomiAvatarExpressionId } from '@/components/nomi/nomi-avatar-data'
 import { isNomiIdleBlinkEligible } from '@/components/nomi/nomi-work-animation'
 import { NomiFullscreenEffectLayer } from '@/components/nomi/NomiFullscreenEffectLayer'
-import { configureNomiCanvas, renderNomiAvatarWithCache } from '@/components/nomi/nomi-canvas'
+import {
+  configureNomiCanvas,
+  measureNomiAvatarBounds,
+  renderNomiAvatarWithCache
+} from '@/components/nomi/nomi-canvas'
 import { useDevicePixelRatio } from '@/components/nomi/use-device-pixel-ratio'
 import {
   advanceNomiGaze,
@@ -20,10 +24,33 @@ import { resolveNomiBotFrame, toNomiRenderConfig } from './nomi-bot-avatar-frame
 const FRAME_INTERVAL = 1000 / 24
 const RAISE_HAND_FRAME_INTERVAL = 50
 
+function computeFramedCanvasBox(
+  parentWidth: number,
+  parentHeight: number,
+  config: BotNomiConfig
+): { width: number; height: number; offsetX: number; offsetY: number } {
+  const tileSize = Math.min(parentWidth, parentHeight)
+  const bounds = measureNomiAvatarBounds(toNomiRenderConfig(config))
+  const bw = Math.max(0.1, bounds.maxX - bounds.minX)
+  const bh = Math.max(0.1, bounds.maxY - bounds.minY)
+  const safeBox = Math.max(1, tileSize - 7)
+  const maxCanvasSize = Math.round(tileSize * 1.34 * 0.95)
+  const cSize = Math.min(maxCanvasSize, Math.max(1, Math.round(safeBox / Math.max(bw, bh))))
+  const cx = (bounds.minX + bounds.maxX) / 2
+  const cy = (bounds.minY + bounds.maxY) / 2
+  return {
+    width: cSize,
+    height: cSize,
+    offsetX: Math.round(parentWidth / 2 - cx * cSize),
+    offsetY: Math.round(parentHeight / 2 - cy * cSize)
+  }
+}
+
 /** Canvas-based NOMI avatar for bots; sizes to its parent tile and animates gaze on pointer hover. */
 export const NomiBotAvatarCanvas = React.memo(function NomiBotAvatarCanvas({
   config,
   defaultSize = 32,
+  framed = false,
   interactive = true,
   hovered = false,
   working = false,
@@ -34,6 +61,7 @@ export const NomiBotAvatarCanvas = React.memo(function NomiBotAvatarCanvas({
 }: {
   config: BotNomiConfig
   defaultSize?: number
+  framed?: boolean
   interactive?: boolean
   hovered?: boolean
   working?: boolean
@@ -66,9 +94,22 @@ export const NomiBotAvatarCanvas = React.memo(function NomiBotAvatarCanvas({
     parentHeight: number
     width: number
     height: number
+    offsetX: number
+    offsetY: number
   }>(() => {
+    if (framed) {
+      const box = computeFramedCanvasBox(defaultSize, defaultSize, config)
+      return { parentWidth: defaultSize, parentHeight: defaultSize, ...box }
+    }
     const cSize = Math.round(defaultSize * 1.34)
-    return { parentWidth: defaultSize, parentHeight: defaultSize, width: cSize, height: cSize }
+    return {
+      parentWidth: defaultSize,
+      parentHeight: defaultSize,
+      width: cSize,
+      height: cSize,
+      offsetX: Math.round((defaultSize - cSize) / 2),
+      offsetY: Math.round((defaultSize - cSize) / 2)
+    }
   })
   const canvasWidth = layoutBox.width
   const canvasHeight = layoutBox.height
@@ -85,15 +126,27 @@ export const NomiBotAvatarCanvas = React.memo(function NomiBotAvatarCanvas({
       const pw = Math.round(parent.clientWidth)
       const ph = Math.round(parent.clientHeight)
       if (pw > 0 && ph > 0) {
-        const w = Math.round(pw * 1.34)
-        const h = Math.round(ph * 1.34)
+        const next = framed
+          ? computeFramedCanvasBox(pw, ph, config)
+          : (() => {
+              const w = Math.round(pw * 1.34)
+              const h = Math.round(ph * 1.34)
+              return {
+                width: w,
+                height: h,
+                offsetX: Math.round((pw - w) / 2),
+                offsetY: Math.round((ph - h) / 2)
+              }
+            })()
         setLayoutBox((prev) =>
           prev.parentWidth === pw &&
           prev.parentHeight === ph &&
-          prev.width === w &&
-          prev.height === h
+          prev.width === next.width &&
+          prev.height === next.height &&
+          prev.offsetX === next.offsetX &&
+          prev.offsetY === next.offsetY
             ? prev
-            : { parentWidth: pw, parentHeight: ph, width: w, height: h }
+            : { parentWidth: pw, parentHeight: ph, ...next }
         )
       }
     }
@@ -101,7 +154,7 @@ export const NomiBotAvatarCanvas = React.memo(function NomiBotAvatarCanvas({
     const observer = new ResizeObserver(updateSize)
     observer.observe(parent)
     return () => observer.disconnect()
-  }, [])
+  }, [config, framed])
 
   useEffect(() => {
     const width = canvasWidth
@@ -309,8 +362,8 @@ export const NomiBotAvatarCanvas = React.memo(function NomiBotAvatarCanvas({
 
   const mouseGaze = !working && interactive && (config.mouseGaze ?? true)
 
-  const offsetX = Math.round((layoutBox.parentWidth - layoutBox.width) / 2)
-  const offsetY = Math.round((layoutBox.parentHeight - layoutBox.height) / 2)
+  const offsetX = layoutBox.offsetX
+  const offsetY = layoutBox.offsetY
 
   return (
     <>

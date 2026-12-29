@@ -33,6 +33,8 @@ export function AppShellLeftColumn({
   const railOn = layout.appRailVisible
   const sidebarTransitioning = useSidebarTransitioning('left')
   const { shouldMount, isFloating } = layout.leftTitlebarChromeLayout
+  // Keep the compact floating header unclipped until the sidebar's expand transition finishes.
+  const keepFloatingHeader = isFloating || sidebarTransitioning
   // The header follows the chrome layout, not the list's slot.
   const header =
     layout.showSidebar && shouldMount ? (
@@ -45,27 +47,29 @@ export function AppShellLeftColumn({
               // column's live width, so drag resizes still track. Only lift above the workspace card when floating; a
               // docked header stays at auto z-index so a tinted sidebar's corner-fill shadow paints behind the card.
               `titlebar-left absolute top-0 left-0${
-                isFloating
-                  ? ' z-10 titlebar-left-floating w-max border-r border-border'
+                keepFloatingHeader
+                  ? ' z-10 titlebar-left-floating w-max border-r border-border overflow-visible!'
                   : ' right-0'
               }`
             : `titlebar-left${
-                isFloating
-                  ? ' titlebar-left-floating absolute top-0 left-0 z-20 w-max border-r border-border'
+                keepFloatingHeader
+                  ? ' titlebar-left-floating absolute top-0 left-0 z-20 w-max border-r border-border overflow-visible!'
                   : ''
               }`
         }
         style={
           railOn
-            ? layout.sidebarOpen
+            ? layout.sidebarOpen && !keepFloatingHeader
               ? layout.leftSidebarStyle
               : undefined
-            : {
-                // Why: custom sidebar appearances are scoped to the sidebar root; mirror those vars onto the header in the same left-column panel.
-                ...(layout.sidebarOpen ? layout.leftSidebarStyle : undefined),
-                // Why: size from the wrapper's live width so the header tracks in-flight drag resizes (persisted to Zustand only on mouseup).
-                width: layout.sidebarOpen ? '100%' : undefined
-              }
+            : keepFloatingHeader
+              ? undefined
+              : {
+                  // Why: custom sidebar appearances are scoped to the sidebar root; mirror those vars onto the header in the same left-column panel.
+                  ...(layout.sidebarOpen ? layout.leftSidebarStyle : undefined),
+                  // Why: size from the wrapper's live width so the header tracks in-flight drag resizes (persisted to Zustand only on mouseup).
+                  width: layout.sidebarOpen ? '100%' : undefined
+                }
         }
       >
         {titlebarLeftControls}
@@ -112,7 +116,9 @@ export function AppShellLeftColumn({
                         : ' w-0'
                 }`
               : // The list fills the column, which grows past the saved width when the header needs more room.
-                'flex min-h-0 flex-1 *:grow'
+                `flex min-h-0 flex-1 *:grow${
+                  shouldMount && keepFloatingHeader ? ' mt-(--app-header-height)' : ''
+                }`
           }
         >
           {list}

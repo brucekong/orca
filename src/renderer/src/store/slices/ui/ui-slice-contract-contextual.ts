@@ -27,6 +27,9 @@ export type AppRailPreferences = Partial<
     | 'showSkillsButton'
     | 'showPluginsButton'
     | 'showMobileButton'
+    | 'showSpeakoutButton'
+    | 'showForgeButton'
+    | 'showFxButton'
   >
 >
 

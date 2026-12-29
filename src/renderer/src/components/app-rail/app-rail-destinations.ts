@@ -9,6 +9,7 @@ import {
 } from '@/components/sidebar/chrome/SidebarNav'
 import { navigateFromRail } from './app-rail-navigation'
 import { shouldShowPluginsRailPage } from './plugins-rail-page-visibility'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-layout'
 
 export { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-layout'
@@ -23,7 +24,10 @@ const DESTINATION_VISIBLE: Record<
   artifacts: shouldShowArtifactsButton,
   skills: shouldShowSkillsButton,
   plugins: shouldShowPluginsRailPage,
-  mobile: shouldShowMobileButton
+  mobile: shouldShowMobileButton,
+  speakout: (settings) => settings?.showSpeakoutButton !== false && !isWebClientLocation(),
+  forge: (settings) => settings?.showForgeButton !== false && !isWebClientLocation(),
+  fx: (settings) => settings?.showFxButton !== false && !isWebClientLocation()
 }
 
 // The settings Settings' "Show … button" switches write, so Customize persists through the same path.
@@ -35,13 +39,19 @@ const DESTINATION_SETTING: Record<
   | 'showSkillsButton'
   | 'showPluginsButton'
   | 'showMobileButton'
+  | 'showSpeakoutButton'
+  | 'showForgeButton'
+  | 'showFxButton'
 > = {
   tasks: 'showTasksButton',
   automations: 'showAutomationsButton',
   artifacts: 'showArtifactsButton',
   skills: 'showSkillsButton',
   plugins: 'showPluginsButton',
-  mobile: 'showMobileButton'
+  mobile: 'showMobileButton',
+  speakout: 'showSpeakoutButton',
+  forge: 'showForgeButton',
+  fx: 'showFxButton'
 }
 
 /** Show or hide a rail page. Like Settings' switch, hiding the current page leaves it open; only the button goes. */
@@ -55,7 +65,10 @@ const DESTINATION_OPEN: Record<AppRailDestinationId, (state: AppState) => void> 
   artifacts: (state) => state.openArtifactsPage(),
   skills: (state) => state.openSkillsPage(),
   plugins: (state) => state.openPluginsPage(),
-  mobile: (state) => state.openMobilePage()
+  mobile: (state) => state.openMobilePage(),
+  speakout: (state) => state.openSpeakoutPage(),
+  forge: (state) => state.openForgePage(),
+  fx: (state) => state.openFxPage()
 }
 
 function isRailDestinationId(value: string): value is AppRailDestinationId {

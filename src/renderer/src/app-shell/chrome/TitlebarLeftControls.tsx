@@ -34,10 +34,14 @@ import {
 } from '@/lib/workspace/ownership/window-ownership-client'
 import { useMoveBackAction, useMoveBackDestinationLabel } from './window-move-back-action'
 import { appStoreActions } from '@/store/actions'
+import { useSidebarTransitioning } from '@/components/sidebar/chrome/sidebar-transition-gate'
 
 type TitlebarControlRole = 'menu' | 'toggle' | 'back' | 'forward'
 type TitlebarControls = Record<TitlebarControlRole, HTMLButtonElement | null>
 const TITLEBAR_CONTROL_ROLES: readonly TitlebarControlRole[] = ['menu', 'toggle', 'back', 'forward']
+const HISTORY_CONTROLS_TRANSITION = 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1)'
+// Floating uses mr-0.5 (2px) and docked uses mr-3 (12px); align the right edge across the handoff.
+const DOCKED_VS_FLOATING_MARGIN_DELTA_PX = 10
 
 // Every mounted instance's buttons. The column header and the page titlebar row can briefly both hold one during a view
 // switch, and the old one can unmount after the new one mounted, so focus is restored against whichever is live.
@@ -142,14 +146,58 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
     leftTitlebarChromeLayout,
     isFullScreen,
     showSidebar,
+    sidebarOpen,
+    sidebarWidth,
+    appRailWidth,
     savedSidebarOpen,
     showTitlebarAppName,
     activeView
   } = layout
+  const historyControlsRef = useRef<HTMLDivElement | null>(null)
+  const sidebarTransitioning = useSidebarTransitioning('left')
+  const compactFloatingHeader = leftTitlebarChromeLayout.isFloating || sidebarTransitioning
+
+  useLayoutEffect(() => {
+    const node = historyControlsRef.current
+    if (!node) {
+      return
+    }
+    if (!leftTitlebarChromeLayout.shouldMount || !sidebarTransitioning) {
+      node.style.transition = ''
+      node.style.transform = ''
+      node.style.willChange = ''
+      return
+    }
+
+    const collapsedWidth = titlebarLeftControlsRef.current?.getBoundingClientRect().width ?? 0
+    const expandedTravel = Math.max(
+      0,
+      appRailWidth + sidebarWidth - collapsedWidth - DOCKED_VS_FLOATING_MARGIN_DELTA_PX
+    )
+    const computedTransform = getComputedStyle(node).transform
+    const currentX =
+      computedTransform !== 'none' ? new DOMMatrixReadOnly(computedTransform).m41 : null
+    const startX = sidebarOpen ? (currentX ?? 0) : (currentX ?? expandedTravel)
+    const targetX = sidebarOpen ? expandedTravel : 0
+
+    node.style.transition = 'none'
+    node.style.transform = `translateX(${startX}px)`
+    node.style.willChange = 'transform'
+    void node.offsetWidth
+    node.style.transition = HISTORY_CONTROLS_TRANSITION
+    node.style.transform = `translateX(${targetX}px)`
+  }, [
+    appRailWidth,
+    leftTitlebarChromeLayout.shouldMount,
+    sidebarOpen,
+    sidebarTransitioning,
+    sidebarWidth,
+    titlebarLeftControlsRef
+  ])
   // Collapsed hands the wordmark's width to the tab strip while saved state keeps rail pages from shifting the toggle.
-  const showAppName = showTitlebarAppName && savedSidebarOpen
+  const showAppName = showTitlebarAppName && savedSidebarOpen && !compactFloatingHeader
   // Same rule for the Windows/Linux logo so the menu and toggle hold their x across every page.
-  const showLogo = savedSidebarOpen
+  const showLogo = savedSidebarOpen && !compactFloatingHeader
   // Only this chrome puts the menu next to the toggle, so only here do they share one box.
   const leftButtonClass = `sidebar-toggle${hasCustomTitleBar ? ' titlebar-left-button' : ''}`
 
@@ -157,9 +205,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
     // Measure the whole row for tab-strip spacing. w-max prevents the collapsed w-0 wrapper shrinking Windows text to one glyph.
     <div
       ref={titlebarLeftControlsRef}
-      className={`flex h-full shrink-0 items-center${
-        leftTitlebarChromeLayout.isFloating ? ' w-max' : ' w-full'
-      }`}
+      className={`flex h-full shrink-0 items-center${compactFloatingHeader ? ' w-max' : ' w-full'}`}
     >
       <div className={`flex h-full items-center${hasCustomTitleBar ? ' gap-1' : ''}`}>
         {hasMacTrafficLights && !isFullScreen ? (
@@ -263,7 +309,8 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
       {shouldShowWorktreeHistoryControls(activeView) && !isTabWindow() && (
         // Collapsed headers shrink-wrap, so ml-auto alone cannot leave a history-button gutter.
         <div
-          className={`ml-auto ${leftTitlebarChromeLayout.isFloating ? 'mr-0.5' : 'mr-3'} flex items-center ${hasCustomTitleBar ? 'pl-3' : 'pl-2'}`}
+          ref={historyControlsRef}
+          className={`ml-auto ${compactFloatingHeader ? 'mr-0.5' : 'mr-3'} flex items-center ${hasCustomTitleBar ? 'pl-3' : 'pl-2'}`}
         >
           <Tooltip>
             <TooltipTrigger asChild>

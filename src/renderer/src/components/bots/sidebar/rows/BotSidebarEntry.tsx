@@ -42,8 +42,8 @@ import {
 } from '../../hosts/bot-window-scope'
 import { appStoreActions } from '@/store/actions'
 
-// Aligns child chat rows with the bot's title past its avatar.
-export const BOT_WORKSPACE_LINE_INDENT = 36
+// Aligns child chat row icons (with 6px pl-1.5) to the bot title's 50px left edge (1px border + 5px pl-1.25 + 36px avatar + 8px mr-2).
+export const BOT_WORKSPACE_LINE_INDENT = 44
 
 export { useBotSidebarEntryWorkspaces }
 

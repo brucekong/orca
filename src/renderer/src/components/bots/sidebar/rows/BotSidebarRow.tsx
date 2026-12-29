@@ -289,13 +289,12 @@ export function BotSidebarRow({
                   <WorktreeTitleInlineRename
                     displayName={name}
                     showUnreadEmphasis={isUnread}
-                    dimReadTitle={!isWindowMarker}
                     className={cn(
-                      'text-[13px] leading-5',
+                      'text-[13.5px] leading-5 font-semibold text-foreground',
                       hasActiveChild &&
                         !isActive &&
                         !isWindowMarker &&
-                        'font-medium text-worktree-sidebar-foreground'
+                        'text-worktree-sidebar-foreground'
                     )}
                     editingClassName="flex-1"
                     editingPresentation="field"

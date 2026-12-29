@@ -10,6 +10,10 @@ import {
   PanelLeftDashed,
   Smartphone
 } from 'lucide-react'
+import {
+  RAIL_EMBEDDED_BROWSER_SITES,
+  isRailEmbeddedBrowserSiteId
+} from '@/components/rail-embedded-browser/rail-embedded-browser-sites'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
@@ -251,7 +255,25 @@ export function AppRail({
         return t('auto.components.settings.PluginsSettingsSection.title', 'Plugins')
       case 'mobile':
         return t('auto.components.sidebar.SidebarNav.1b5c41caee', 'Orca Mobile')
+      case 'speakout':
+        return t('appRail.speakout', 'Speakout')
+      case 'forge':
+        return t('appRail.forge', 'Forge')
+      case 'fx':
+        return t('appRail.fx', 'FX')
     }
+  }
+  const destinationTooltip = (id: AppRailDestinationId): string => {
+    if (id === 'speakout') {
+      return t('appRail.speakoutTooltip', 'Speakout (speakout.niohome.com)')
+    }
+    if (id === 'forge') {
+      return t('appRail.forgeTooltip', 'Forge (forge.powneng.com)')
+    }
+    if (id === 'fx') {
+      return t('appRail.fxTooltip', 'FX (fx.nioint.com)')
+    }
+    return destinationLabel(id)
   }
   const destinationIcon = (
     id: AppRailDestinationId,
@@ -273,11 +295,23 @@ export function AppRail({
         return <Blocks {...props} />
       case 'mobile':
         return <Smartphone {...props} />
+      default: {
+        if (isRailEmbeddedBrowserSiteId(id)) {
+          const Icon = RAIL_EMBEDDED_BROWSER_SITES[id].icon
+          return <Icon {...props} />
+        }
+        return null
+      }
     }
   }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
-    (id) => (id !== 'plugins' || !isWebClientLocation()) && (id !== 'skills' || skillsPageAvailable)
+    (id) =>
+      (id !== 'plugins' || !isWebClientLocation()) &&
+      (id !== 'speakout' || !isWebClientLocation()) &&
+      (id !== 'forge' || !isWebClientLocation()) &&
+      (id !== 'fx' || !isWebClientLocation()) &&
+      (id !== 'skills' || skillsPageAvailable)
   ).map((id) => ({
     id,
     label: destinationLabel(id),
@@ -388,7 +422,7 @@ export function AppRail({
             />
           ) : null}
           {railDestinations.map((id) => (
-            <RailItem key={id} tooltip={destinationLabel(id)}>
+            <RailItem key={id} tooltip={destinationTooltip(id)}>
               <AppRailButton
                 itemId={id}
                 icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}

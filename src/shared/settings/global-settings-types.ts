@@ -259,6 +259,12 @@ export type GlobalSettings = GlobalSettingsBase & {
   showSkillsButton?: boolean
   /** Only toggles the sidebar shortcut; Orca Mobile stays reachable from Settings. */
   showMobileButton?: boolean
+  /** Toggles the Speakout shortcut on the app rail. */
+  showSpeakoutButton?: boolean
+  /** Toggles the Forge shortcut on the app rail. */
+  showForgeButton?: boolean
+  /** Toggles the FX shortcut on the app rail. */
+  showFxButton?: boolean
   /** Pinned workspaces show in one sidebar location by default; opt in to also show them in their natural groups. */
   showPinnedWorktreesInGroups?: boolean
   /** How Ctrl+Tab picks the next visible tab; optional (older profiles), readers default to MRU. */
@@ -502,5 +508,10 @@ export type GlobalSettings = GlobalSettingsBase & {
   voiceDictationModeDefaultedToAuto?: boolean
   /** Transcript full-text search consent + retention. Absent means off; nothing indexes until the user opts in. */
   aiVaultSearch?: AiVaultSearchSettings
-  quickAsk?: { enabled?: boolean; shortcut?: string; lastBotId?: string | null; deliveryMode?: 'home' | 'new-chat' }
+  quickAsk?: {
+    enabled?: boolean
+    shortcut?: string
+    lastBotId?: string | null
+    deliveryMode?: 'home' | 'new-chat'
+  }
 }

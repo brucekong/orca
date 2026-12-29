@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import { prefersReducedMotion } from '../spaces/sidebar-space-panel-context'
 import { setSidebarTransitioning, type SidebarTransitionSource } from './sidebar-transition-gate'
 
-const SIDEBAR_WIDTH_TRANSITION = 'width 220ms cubic-bezier(0.22, 1, 0.36, 1)'
+export const SIDEBAR_WIDTH_TRANSITION = 'width 220ms cubic-bezier(0.22, 1, 0.36, 1)'
 const SIDEBAR_CONTENT_TRANSITION =
   'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out'
 const SIDEBAR_TRANSITION_FALLBACK_MS = 260

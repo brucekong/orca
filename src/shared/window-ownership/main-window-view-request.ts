@@ -9,6 +9,9 @@ export const MAIN_WINDOW_APP_VIEWS = [
   'skills',
   'artifacts',
   'mobile',
+  'speakout',
+  'forge',
+  'fx',
   'plugins',
   'activity',
   'app-update'

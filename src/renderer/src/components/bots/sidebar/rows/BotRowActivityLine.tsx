@@ -20,7 +20,16 @@ import { useAppStore } from '@/store'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { Bot } from '../../../../../../shared/bot-types'
-import type { AgentStatusEntry } from '../../../../../../shared/agent-status/contracts/agent-status-types'
+import {
+  hasUnsettledOrchestrationDispatch,
+  type AgentStatusEntry
+} from '../../../../../../shared/agent-status/contracts/agent-status-types'
+import { entryWithRuntimeOrchestration } from '@/store/slices/agent-status/projection/worktree-agent-row-orchestration'
+import { selectVisibleAgentOrchestration } from '@/runtime/agent-orchestration/visible-agent-orchestration'
+import {
+  useExistingWorkerDockStatus,
+  type WorkerDockActivityStatus
+} from '@/runtime/native-chat/orchestration/worker-dock-feed'
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
 import { formatWaitTime } from '../../automations/bot-wait-copy'
@@ -80,6 +89,7 @@ export function useBotRowLine(
   now: number
   needsYou: boolean
   status: BotRowStatus
+  avatarStatus: BotRowStatus
 } {
   const skipHostReads = options?.skipHostReads === true
   const t = useTranslate()
@@ -121,6 +131,53 @@ export function useBotRowLine(
   )
   // Other people's chats and workers in the Home are theirs, not this reader's work.
   const others = useBotOthersWorkScope(skipHostReads ? null : bot)
+  const paneKeySet = useMemo(() => new Set(paneKeys), [paneKeys])
+  const delegatedPaneStatus = useAppStoreFields(
+    [
+      'agentStatusByPaneKey',
+      'runtimeAgentOrchestrationByPaneKey',
+      'remoteAgentOrchestrationByHost'
+    ],
+    (state): WorkerDockActivityStatus => {
+      if (bot.paused || skipHostReads || paneKeySet.size === 0) {
+        return null
+      }
+      const orchestrationByPaneKey = selectVisibleAgentOrchestration(state)
+      let working = false
+      for (const entry of state.agentStatusByPaneKey.values()) {
+        if (others.hasPane(entry.paneKey)) {
+          continue
+        }
+        const resolved = entryWithRuntimeOrchestration(entry, orchestrationByPaneKey)
+        const parentPaneKey = resolved.orchestration?.parentPaneKey
+        if (!parentPaneKey || !paneKeySet.has(parentPaneKey)) {
+          continue
+        }
+        if (resolved.state === 'blocked' || resolved.state === 'waiting') {
+          return 'permission'
+        }
+        if (
+          resolved.state === 'working' &&
+          (!resolved.orchestration?.dispatchStatus ||
+            hasUnsettledOrchestrationDispatch(resolved.orchestration))
+        ) {
+          working = true
+        }
+      }
+      return working ? 'working' : null
+    }
+  )
+  const dockStatus = useExistingWorkerDockStatus(
+    botTarget(bot),
+    bot.chatSessionId,
+    !bot.paused && !skipHostReads
+  )
+  const delegatedStatus: WorkerDockActivityStatus =
+    delegatedPaneStatus === 'permission' || dockStatus === 'permission'
+      ? 'permission'
+      : delegatedPaneStatus === 'working' || dockStatus === 'working'
+        ? 'working'
+        : null
   const entries = useMemo(() => {
     const seen = new Set(ownEntries.map((entry) => entry.paneKey))
     const merged: AgentStatusEntry[] = [...ownEntries]
@@ -225,6 +282,14 @@ export function useBotRowLine(
   // A paired server's prompt waits in its Home chat: the row's dot says it needs the owner.
   const status =
     pairedServerAsk && !bot.paused ? 'permission' : foldBotStatus(homeStatus, bot.paused)
+  const avatarStatus: BotRowStatus =
+    status === 'permission' || status === 'working' || bot.paused
+      ? status
+      : workers.permission > 0 || delegatedStatus === 'permission'
+        ? 'permission'
+        : workers.working > 0 || delegatedStatus === 'working'
+          ? 'working'
+          : status
   const attentionCount = bot.paused
     ? 0
     : botAttentionCount(
@@ -233,7 +298,16 @@ export function useBotRowLine(
         pairedServerAsk,
         options?.asks ?? Number(homeStatus === 'permission')
       )
-  return { line, quietLine, attentionCount, limit, now, needsYou: hasNeedsYou, status }
+  return {
+    line,
+    quietLine,
+    attentionCount,
+    limit,
+    now,
+    needsYou: hasNeedsYou,
+    status,
+    avatarStatus
+  }
 }
 
 /** How long ago the line's activity was, shown on the row's first line. */
@@ -274,10 +348,10 @@ export function BotRowLineView({
   leading?: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="flex min-w-0 items-center gap-1.5 text-xs leading-4 text-muted-foreground">
+    <div className="flex min-w-0 items-center gap-1.5 text-[11.5px] leading-4 text-muted-foreground/75">
       {leading}
       {/* No title: the row's hover card shows the whole line. */}
-      <span className={cn('min-w-0 flex-1 truncate', unread && 'text-foreground')}>
+      <span className={cn('min-w-0 flex-1 truncate', unread && 'text-muted-foreground')}>
         <BotRowLineText line={line} fallback={fallback} now={now} down={down} quietPlace />
       </span>
     </div>

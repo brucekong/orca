@@ -1,5 +1,6 @@
 import { webContents, type BrowserWindow } from 'electron'
 import { getLoadedBrowserHub } from '../../browser/hub/browser-hub-loader'
+import { getRailBrowserPageIdForWebContentsId } from '../../browser/guest-lifecycle/browser-page-attach'
 import {
   canAppHistorySwipe,
   routeHistorySwipe,
@@ -53,7 +54,8 @@ export function installMainWindowSwipeNavigation(mainWindow: BrowserWindow): voi
         }
         const guest = typeof hovered === 'number' ? webContents.fromId(hovered) : undefined
         const browserPageId = guest
-          ? (getLoadedBrowserHub()?.browserManager.getTabIdForWebContentsId(guest.id) ?? null)
+          ? (getLoadedBrowserHub()?.browserManager.getTabIdForWebContentsId(guest.id) ??
+            getRailBrowserPageIdForWebContentsId(guest.id))
           : null
         if (guest && !guest.isDestroyed() && guest.hostWebContents === host && browserPageId) {
           sendHistoryNavigation(host, direction, { guest, browserPageId })

@@ -99,6 +99,7 @@ export function BotRow({
   const {
     workspaceId,
     status,
+    avatarStatus,
     hostLabel,
     down,
     offline,
@@ -141,7 +142,7 @@ export function BotRow({
   const { sharing, setSharing, sharingOffered } = useBotPanelSharing()
   const [rowHovered, setRowHovered] = useState(false)
   const nomiExpressionOverride =
-    !isMarker && !offline && status === 'permission' ? 'raise_hand' : undefined
+    !isMarker && !offline && avatarStatus === 'permission' ? 'raise_hand' : undefined
   return (
     <>
       <BotSidebarRow
@@ -149,11 +150,12 @@ export function BotRow({
         avatar={
           <BotAvatar
             bot={bot}
+            framed
             fullscreenFx
             hovered={rowHovered}
-            working={!isMarker && !offline && status === 'working'}
+            working={!isMarker && !offline && avatarStatus === 'working'}
             expressionOverride={nomiExpressionOverride}
-            className="size-8 rounded-md text-sm"
+            className="size-9 rounded-lg text-sm"
           />
         }
         onHoverChange={setRowHovered}

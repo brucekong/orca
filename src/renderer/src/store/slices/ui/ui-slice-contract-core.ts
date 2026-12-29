@@ -145,6 +145,9 @@ export type UiViewHistory =
   | 'plugins'
   | 'artifacts'
   | 'mobile'
+  | 'speakout'
+  | 'forge'
+  | 'fx'
 
 export type DiffNotesSendMenuOpenRequest = {
   worktreeId: string
@@ -192,6 +195,9 @@ export type UISliceCore = {
   previousViewBeforeSpace: Exclude<UiViewHistory, 'space'>
   previousViewBeforeSkills: Exclude<UiViewHistory, 'skills'>
   previousViewBeforeMobile: Exclude<UiViewHistory, 'mobile'>
+  previousViewBeforeSpeakout: Exclude<UiViewHistory, 'speakout'>
+  previousViewBeforeForge: Exclude<UiViewHistory, 'forge'>
+  previousViewBeforeFx: Exclude<UiViewHistory, 'fx'>
   previousViewBeforePlugins: Exclude<UiViewHistory, 'plugins'>
   previousViewBeforeArtifacts: Exclude<UiViewHistory, 'artifacts'>
   setActiveView: (view: UISliceCore['activeView']) => void
@@ -273,6 +279,12 @@ export type UISliceCore = {
   closeArtifactsPage: () => void
   openMobilePage: () => void
   closeMobilePage: () => void
+  openSpeakoutPage: () => void
+  closeSpeakoutPage: () => void
+  openForgePage: () => void
+  closeForgePage: () => void
+  openFxPage: () => void
+  closeFxPage: () => void
   openPluginsPage: () => void
   closePluginsPage: () => void
   setNewWorkspaceDraft: (draft: NonNullable<UISliceCore['newWorkspaceDraft']>) => void

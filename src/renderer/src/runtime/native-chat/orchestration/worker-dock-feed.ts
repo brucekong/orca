@@ -28,6 +28,50 @@ type State = {
   losses: number
 }
 const EMPTY: State = { snapshot: null, available: true, rows: new Map(), losses: 0 }
+export type WorkerDockActivityStatus = 'permission' | 'working' | null
+
+const passiveListeners = new Map<string, Set<() => void>>()
+
+function notifyPassiveListeners(prefix: string): void {
+  const listeners = passiveListeners.get(prefix)
+  if (!listeners) {
+    return
+  }
+  for (const listener of listeners) {
+    listener()
+  }
+}
+
+function workerDockFeedPrefix(target: RuntimeClientTarget, sessionId: string): string {
+  return `${target.kind === 'local' ? 'local' : target.environmentId}\0${sessionId}\0`
+}
+
+function readWorkerDockActivityStatus(prefix: string): WorkerDockActivityStatus {
+  let working = false
+  for (const [key, feed] of feeds) {
+    if (!key.startsWith(prefix)) {
+      continue
+    }
+    const { snapshot, available } = feed.read()
+    if (!available || !snapshot) {
+      continue
+    }
+    for (const row of snapshot.identities) {
+      if (row.state === 'needs-you') {
+        return 'permission'
+      }
+      if (
+        row.state === 'starting' ||
+        row.state === 'running' ||
+        row.state === 'waiting' ||
+        row.state === 'saving'
+      ) {
+        working = true
+      }
+    }
+  }
+  return working ? 'working' : null
+}
 
 class WorkerDockFeed {
   state = EMPTY
@@ -47,7 +91,8 @@ class WorkerDockFeed {
   private loading = new Map<string, Promise<void>>()
   constructor(
     readonly target: RuntimeClientTarget,
-    readonly party: string
+    readonly party: string,
+    private readonly prefix: string
   ) {}
   /** Dates a paired host's run times on this computer's clock; changedAt stays on the host's, because it sorts beside the chat's own rows. */
   private onClientClock(snapshot: WorkerDockSnapshot): WorkerDockSnapshot {
@@ -137,6 +182,7 @@ class WorkerDockFeed {
     for (const listener of this.listeners) {
       listener()
     }
+    notifyPassiveListeners(this.prefix)
   }
   private open(): void {
     if (!this.listeners.size || this.active) {
@@ -268,10 +314,11 @@ export function getOrCreateWorkerDockFeed(
   sessionId: string,
   presence?: WorkerDockPresence
 ): WorkerDockFeed | undefined {
-  const key = `${target.kind === 'local' ? 'local' : target.environmentId}\0${sessionId}\0${presence?.revision.split(':')[0] ?? ''}`
+  const prefix = workerDockFeedPrefix(target, sessionId)
+  const key = `${prefix}${presence?.revision.split(':')[0] ?? ''}`
   let feed = feeds.get(key)
   if (!feed && presence && isOrcaSessionId(sessionId)) {
-    feed = new WorkerDockFeed(target, formatOrcaSessionAddress(sessionId))
+    feed = new WorkerDockFeed(target, formatOrcaSessionAddress(sessionId), prefix)
     feeds.set(key, feed)
     if (feeds.size > 32) {
       for (const [cachedKey, cached] of feeds) {
@@ -283,6 +330,7 @@ export function getOrCreateWorkerDockFeed(
         }
       }
     }
+    notifyPassiveListeners(prefix)
   }
   return feed
 }
@@ -312,6 +360,41 @@ export function useWorkerDockFeed(
   // The live loss count, not the rendered one: a press compares it from start to activation.
   const readLosses = useCallback(() => feed?.read().losses ?? 0, [feed])
   return { ...value, party: feed?.party ?? null, loadWindow: feed?.window, readLosses }
+}
+
+/** Passively observe an already-active Worker Dock feed without opening new RPC subscriptions. */
+export function useExistingWorkerDockStatus(
+  target: RuntimeClientTarget,
+  sessionId: string | null | undefined,
+  enabled: boolean
+): WorkerDockActivityStatus {
+  const prefix = enabled && sessionId ? workerDockFeedPrefix(target, sessionId) : null
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      if (!prefix) {
+        return subscribeToNothing()
+      }
+      let listeners = passiveListeners.get(prefix)
+      if (!listeners) {
+        listeners = new Set()
+        passiveListeners.set(prefix, listeners)
+      }
+      listeners.add(listener)
+      return () => {
+        const current = passiveListeners.get(prefix)
+        if (!current) {
+          return
+        }
+        current.delete(listener)
+        if (current.size === 0) {
+          passiveListeners.delete(prefix)
+        }
+      }
+    },
+    [prefix]
+  )
+  const read = useCallback(() => (prefix ? readWorkerDockActivityStatus(prefix) : null), [prefix])
+  return useSyncExternalStore(subscribe, read, () => null)
 }
 
 export { useWorkerDockColdSeed } from './use-worker-dock-cold-seed'

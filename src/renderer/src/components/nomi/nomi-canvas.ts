@@ -3,7 +3,18 @@ import { renderNomiAvatar } from './nomi-avatar-renderer'
 
 const MAX_STATIC_CACHE_ENTRIES = 64
 const LOW_DPI_THRESHOLD = 1.5
+const BOUNDS_CANVAS_SIZE = 96
+const BOUNDS_ALPHA_THRESHOLD = 12
+const DEFAULT_AVATAR_BOUNDS: NomiAvatarBounds = { minX: 0.15, minY: 0.15, maxX: 0.85, maxY: 0.85 }
 const staticAvatarCache = new Map<string, HTMLCanvasElement>()
+const avatarBoundsCache = new Map<string, NomiAvatarBounds>()
+
+export type NomiAvatarBounds = {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
 
 type ScratchSurface = {
   canvas: HTMLCanvasElement
@@ -12,6 +23,75 @@ type ScratchSurface = {
 
 let scratch4x: ScratchSurface | null = null
 let scratch2x: ScratchSurface | null = null
+let boundsScratch: ScratchSurface | null = null
+
+function getBoundsCacheKey(config: NomiAvatarConfig): string {
+  return [
+    config.hat,
+    config.bezel,
+    config.customBezelColor ?? '',
+    config.showBody ? 1 : 0,
+    config.propSide ?? 'auto'
+  ].join('|')
+}
+
+/** Measure and cache normalized [0, 1] tight non-transparent pixel bounds for an avatar silhouette. */
+export function measureNomiAvatarBounds(config: NomiAvatarConfig): NomiAvatarBounds {
+  const key = getBoundsCacheKey(config)
+  const cached = avatarBoundsCache.get(key)
+  if (cached) {
+    return cached
+  }
+  boundsScratch = ensureScratchSurface(boundsScratch, BOUNDS_CANVAS_SIZE, BOUNDS_CANVAS_SIZE)
+  if (!boundsScratch) {
+    return DEFAULT_AVATAR_BOUNDS
+  }
+  const { context } = boundsScratch
+  context.setTransform(1, 0, 0, 1, 0, 0)
+  context.clearRect(0, 0, BOUNDS_CANVAS_SIZE, BOUNDS_CANVAS_SIZE)
+  renderNomiAvatar(
+    context,
+    { ...config, blinking: false, ambientBreathe: false, specialEffect: undefined },
+    0,
+    BOUNDS_CANVAS_SIZE,
+    BOUNDS_CANVAS_SIZE
+  )
+  const { data } = context.getImageData(0, 0, BOUNDS_CANVAS_SIZE, BOUNDS_CANVAS_SIZE)
+  let minX = BOUNDS_CANVAS_SIZE
+  let minY = BOUNDS_CANVAS_SIZE
+  let maxX = -1
+  let maxY = -1
+  for (let y = 0; y < BOUNDS_CANVAS_SIZE; y++) {
+    const rowOffset = y * BOUNDS_CANVAS_SIZE * 4
+    for (let x = 0; x < BOUNDS_CANVAS_SIZE; x++) {
+      if (data[rowOffset + x * 4 + 3]! > BOUNDS_ALPHA_THRESHOLD) {
+        if (x < minX) {
+          minX = x
+        }
+        if (x > maxX) {
+          maxX = x
+        }
+        if (y < minY) {
+          minY = y
+        }
+        if (y > maxY) {
+          maxY = y
+        }
+      }
+    }
+  }
+  const bounds: NomiAvatarBounds =
+    maxX < minX || maxY < minY
+      ? DEFAULT_AVATAR_BOUNDS
+      : {
+          minX: minX / BOUNDS_CANVAS_SIZE,
+          minY: minY / BOUNDS_CANVAS_SIZE,
+          maxX: (maxX + 1) / BOUNDS_CANVAS_SIZE,
+          maxY: (maxY + 1) / BOUNDS_CANVAS_SIZE
+        }
+  avatarBoundsCache.set(key, bounds)
+  return bounds
+}
 
 function getRawDpr(): number {
   if (typeof window === 'undefined') {
