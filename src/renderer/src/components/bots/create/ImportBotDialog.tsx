@@ -333,6 +333,7 @@ export function ImportBotDialog({
           keptPermission={agentSetup.intent}
           chatDefault={agentSetup.chatDefault}
           onManageHosts={handleManageHosts}
+          onLeaveForSettings={leaveForSettings}
           disabled={creating}
         />
       )}

@@ -5,7 +5,10 @@ import type { BotOpenRequest } from '../../../../shared/window-ownership/bot-ope
 import { botErrorMessage } from '@/components/bots/core/bot-presentation'
 import { openBotChatTab, startAndOpenBotChat } from '@/components/bots/chats/bot-session-open'
 import { openBotConnectorsTab, openBotSettings } from '@/lib/bots/settings/bot-settings-open'
-import { openBotItem, openBotItemNumber } from '@/components/bots/items/opening/bot-item-open'
+import {
+  openBotItemNumber,
+  runBotItemLinkOpen
+} from '@/components/bots/items/opening/bot-item-open'
 import {
   openRoutedBotItemFile,
   showBotItemFileOpenFailedToast
@@ -41,12 +44,20 @@ import { showRoutedGroupRoom } from './routed-group-room-open'
 export { handleMoveRemoteFolderToNewWindow } from '@/runtime/window-ownership/move-remote-folder-to-new-window'
 
 /** Apply an owner-routed bot open locally. `order` is its place in line, taken as it arrived. */
-export async function applyBotOpenRequest(request: BotOpenRequest, order?: number): Promise<void> {
-  await applyBotOpenTarget(request, order)
+export async function applyBotOpenRequest(
+  request: BotOpenRequest,
+  order?: number,
+  hasNewerInput?: (forwardedClickAt?: number) => boolean
+): Promise<void> {
+  await applyBotOpenTarget(request, order, hasNewerInput)
   syncSidebarSpaceToActiveTarget()
 }
 
-async function applyBotOpenTarget(request: BotOpenRequest, order?: number): Promise<void> {
+async function applyBotOpenTarget(
+  request: BotOpenRequest,
+  order?: number,
+  hasNewerInput?: (forwardedClickAt?: number) => boolean
+): Promise<void> {
   const { target } = request
   if (request.reviewId) {
     return receiveReviewOpen(request.reviewId, (signal) => openRequestedBotTarget(request, signal))
@@ -133,6 +144,23 @@ async function applyBotOpenTarget(request: BotOpenRequest, order?: number): Prom
     // A window main just opened takes this at boot, before the home's folder is in the store.
     await waitForWorkspaceSessionReady()
   }
+  if (target.kind === 'item') {
+    const moved = () =>
+      (target.followChat === true || target.forwardedClickAt !== undefined) &&
+      hasNewerInput?.(target.forwardedClickAt) === true
+    if (moved()) {
+      return
+    }
+    const openKind = target.followChat ? 'owner-activity-item' : 'owner-item'
+    // Session restore skips paired folders. A later selection must win while the owner loads one.
+    return runBotItemLinkOpen(
+      [openKind, request.hostId, request.homeWorkspaceKey, request.botId, target.uid],
+      async (signal, openPage) => {
+        await openRequestedBotTarget(request, signal, openPage, moved)
+      },
+      { ignoreAutomaticSelection: true, supersede: true }
+    )
+  }
   const bot = await resolveTargetBot(request)
   if (!bot) {
     return
@@ -164,10 +192,7 @@ async function applyBotOpenTarget(request: BotOpenRequest, order?: number): Prom
       )
       return
     case 'home':
-    case 'item':
-      if (runFromOwnerRouting(() => openBotHome(bot)) && target.kind === 'item') {
-        runFromOwnerRouting(() => openBotItem(bot, target.uid))
-      }
+      runFromOwnerRouting(() => openBotHome(bot))
       return
     case 'itemNumber': {
       const outcome = await openBotItemNumber({ bot, group: false }, target.number, openBotHome, {
@@ -180,7 +205,7 @@ async function applyBotOpenTarget(request: BotOpenRequest, order?: number): Prom
       return
     }
     case 'settings':
-      runFromOwnerRouting(() => openBotSettings(bot.id, target.place))
+      runFromOwnerRouting(() => openBotSettings(bot, target.place))
       return
     case 'connectors':
       runFromOwnerRouting(() => openBotConnectorsTab(bot, target.entryKey))

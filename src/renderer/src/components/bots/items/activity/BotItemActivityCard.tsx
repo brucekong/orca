@@ -2,7 +2,6 @@
 // whose header is a 20 px avatar, the author's name (or an event's sentence, which starts with it) and
 // the time, and whose body starts flush at the card's padding, in the avatar's column.
 import { createContext, forwardRef, useContext, useMemo, useState } from 'react'
-import { UserRound } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../../shared/bot-types'
 import type { BotItemActor } from '../../../../../../shared/bots/items/bot-items'
@@ -10,6 +9,7 @@ import { botInitial } from '../../../../../../shared/bots/avatars/bot-avatar-fal
 import { showsBotItemSenderHeader } from '../../../../../../shared/bots/items/bot-item-actor-name'
 import { NativeChatMessageTimestamp } from '../../../native-chat/messages/rows/NativeChatMessageTimestamp'
 import { BotAvatar, BotAvatarTile } from '../../avatars/BotAvatar'
+import { OwnerAvatar } from '../../avatars/OwnerAvatar'
 import { BOT_ITEM_RAIL_CARD } from './bot-item-activity-rail'
 
 const GROWN_IN = 'duration-300 animate-in fade-in-0 motion-reduce:animate-none'
@@ -59,12 +59,10 @@ export function BotItemActorAvatar({
     }
     return <>{face ?? <BotAvatar bot={bot} interactive={false} className={AVATAR} />}</>
   }
-  return (
-    <BotAvatarTile
-      src={null}
-      fallback={actor.kind === 'owner' ? <UserRound className="size-3" /> : botInitial(name)}
-      className={cn(AVATAR, actor.kind === 'owner' && 'text-muted-foreground')}
-    />
+  return actor.kind === 'owner' ? (
+    <OwnerAvatar className={AVATAR} />
+  ) : (
+    <BotAvatarTile src={null} fallback={botInitial(name)} className={AVATAR} />
   )
 }
 

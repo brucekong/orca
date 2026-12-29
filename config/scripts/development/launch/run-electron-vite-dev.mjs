@@ -17,6 +17,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { assertMacGuiLaunchAllowed } from '../../gui-launch/macos-gui-launch-preflight.mjs'
+import { buildDevCli } from './dev-cli-build.mjs'
 import { prepareDevCliTerminalWrappers } from './dev-cli-terminal-wrapper.mjs'
 import { attachDevLauncherShutdown } from './dev-launcher-shutdown.mjs'
 import {
@@ -42,8 +43,7 @@ import {
   seedDevProfile
 } from '../profile-seeding/dev-profile-seed.mjs'
 import {
-  captureDevWebClientInputs,
-  isDevWebClientFresh,
+  getDevWebClientBuildInputs,
   recordDevWebClientInputs
 } from '../web-client/dev-web-client-freshness.mjs'
 import { withRolldownThreadLimit } from '../../tool-invocation/rolldown-thread-limit.mjs'
@@ -499,6 +499,9 @@ if (!isHelpOrVersion) {
 }
 
 if (process.env.ORCA_SKIP_DEV_CLI_PREPARE !== '1') {
+  if (!isHelpOrVersion) {
+    await buildDevCli()
+  }
   prepareDevCliWrapper(devProfile.userDataPath)
 }
 
@@ -530,10 +533,10 @@ function prepareDevWebClient() {
     )
     return
   }
-  if (isDevWebClientFresh(repoRoot)) {
+  const inputs = getDevWebClientBuildInputs(repoRoot)
+  if (!inputs) {
     return
   }
-  const inputs = captureDevWebClientInputs(repoRoot)
   console.error('[orca-dev] Building web client for pairing in the background...')
   // Pairing reads out/web per request, so a stale bundle must not delay Electron startup.
   // Stage then swap, so an interrupted build never leaves out/web empty.

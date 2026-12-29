@@ -1,20 +1,20 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import {
   BOT_AVATAR_FILE,
   isBotAvatarImage,
   isUploadAvatar,
   parseBotAvatar,
   uploadAvatar
-} from '../../../shared/bot-avatar'
-import type { Bot } from '../../../shared/bot-types'
-import { BotAvatarColorSchema } from '../../../shared/bots/avatars/bot-avatar-color'
-import { BotNomiConfigSchema } from '../../../shared/bots/bot-nomi-config'
-import { BotStoredOutfitSchema } from '../../../shared/bots/avatars/bot-avatar-outfit'
-import { normalizeRuntimePathForComparison } from '../../../shared/file-access/cross-platform-path'
-import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
+} from '#shared/bot-avatar'
+import type { Bot } from '#shared/bot-types'
+import { BotAvatarColorSchema } from '#shared/bots/avatars/bot-avatar-color'
+import { BotNomiConfigSchema } from '#shared/bots/bot-nomi-config'
+import { BotStoredOutfitSchema } from '#shared/bots/avatars/bot-avatar-outfit'
+import { normalizeRuntimePathForComparison } from '#shared/file-access/cross-platform-path'
+import type { FolderWorkspace } from '#shared/folder-workspaces/folder-workspace-types'
 import {
   assertBotHomePresent,
   type BotHomeFilesystem,

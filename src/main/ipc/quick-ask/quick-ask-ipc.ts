@@ -156,7 +156,7 @@ export function registerQuickAskHandlers(store: Store, runtime: OrcaRuntimeServi
     if (!senderIs(event.sender, 'quick-ask')) {
       throw new Error('Unauthorized quickAsk:getState sender')
     }
-    const listing = runtime.bots.listing()
+    const listing = runtime.parts.bots.records.listing()
     const bots: QuickAskBotItem[] = listing.bots.map((bot) => ({
       id: bot.id,
       name: bot.name,
@@ -235,9 +235,9 @@ export function registerQuickAskHandlers(store: Store, runtime: OrcaRuntimeServi
       hideQuickAskWindow()
       showMainWindowFromTray()
       if (target?.botId && target?.sessionId) {
-        const bot = runtime.bots.list().find((entry) => entry.id === target.botId)
+        const bot = runtime.parts.bots.records.list().find((entry) => entry.id === target.botId)
         if (bot) {
-          runtime.focusLaunchedChatInHostWindow(
+          runtime.parts.chats.focusLaunchedChatInHostWindow(
             folderWorkspaceKey(bot.folderWorkspaceId),
             target.sessionId,
             { inPlace: true }

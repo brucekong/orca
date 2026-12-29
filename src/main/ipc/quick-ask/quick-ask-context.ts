@@ -194,7 +194,7 @@ export async function readQuickAskNeedsYouSummary(
     if (!result) {
       return null
     }
-    const botsById = new Map(runtime.bots.list().map((bot) => [bot.id, bot.name]))
+    const botsById = new Map(runtime.parts.bots.records.list().map((bot) => [bot.id, bot.name]))
     const bots = Object.entries(result.counts)
       .filter(([, count]) => count > 0)
       .map(([botId, count]) => ({
@@ -239,7 +239,7 @@ export function prepareQuickAskDispatch(
   if (images.length > AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT) {
     return { ok: false, error: `Maximum ${AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT} images per message.` }
   }
-  const bot = runtime.bots.list().find((entry) => entry.id === request.botId)
+  const bot = runtime.parts.bots.records.list().find((entry) => entry.id === request.botId)
   if (!bot) {
     return { ok: false, error: 'Selected bot not found' }
   }
@@ -265,7 +265,7 @@ export async function executeQuickAskDispatch(
     const storedImages: { path: string }[] = []
     if (decodedImages.length > 0) {
       await ensurePersistedStructuredAgentSessionHostUnlessRefused(() =>
-        runtime.ensureStructuredAgentSessionHost()
+        runtime.parts.chatHost.ensureStructuredAgentSessionHost()
       )
       const attachmentStore = getAgentSessionAttachmentStore()
       if (!attachmentStore) {
