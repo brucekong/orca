@@ -61,7 +61,11 @@ export async function readQuickAskClipboardHint(): Promise<QuickAskClipboardHint
       const pngType = item.types.find((t) => t === 'image/png' || t.includes('public.png'))
       if (pngType) {
         const blob = await item.getType(pngType)
-        if (blob instanceof Blob && blob.size > 0 && blob.size <= AGENT_SESSION_ATTACHMENT_MAX_BYTES) {
+        if (
+          blob instanceof Blob &&
+          blob.size > 0 &&
+          blob.size <= AGENT_SESSION_ATTACHMENT_MAX_BYTES
+        ) {
           const png = Buffer.from(await blob.arrayBuffer())
           return {
             kind: 'image',
@@ -169,7 +173,9 @@ export function resolveRecentDispatchStatus(
     return { ...base, status: 'running' }
   }
   const host = getStructuredAgentSessionHost()
-  const running = dispatch.sessionId ? (host?.reads.agentRunning(dispatch.sessionId) ?? false) : false
+  const running = dispatch.sessionId
+    ? (host?.reads.agentRunning(dispatch.sessionId) ?? false)
+    : false
   const lastTurn = dispatch.sessionId
     ? readAgentSessionRecordStore()?.getRecord(dispatch.sessionId)?.lastTurn
     : undefined
@@ -237,7 +243,10 @@ export function prepareQuickAskDispatch(
     return { ok: false, error: 'Message or image attachment is required' }
   }
   if (images.length > AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT) {
-    return { ok: false, error: `Maximum ${AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT} images per message.` }
+    return {
+      ok: false,
+      error: `Maximum ${AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT} images per message.`
+    }
   }
   const bot = runtime.parts.bots.records.list().find((entry) => entry.id === request.botId)
   if (!bot) {
@@ -251,7 +260,8 @@ export function prepareQuickAskDispatch(
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) }
   }
-  const deliveryMode: QuickAskDeliveryMode = request.deliveryMode === 'new-chat' ? 'new-chat' : 'home'
+  const deliveryMode: QuickAskDeliveryMode =
+    request.deliveryMode === 'new-chat' ? 'new-chat' : 'home'
   const sessionId = deliveryMode === 'new-chat' ? randomUUID() : (botHome(bot, 'owner') ?? '')
   return { ok: true, prepared: { bot, deliveryMode, text, decodedImages, sessionId } }
 }

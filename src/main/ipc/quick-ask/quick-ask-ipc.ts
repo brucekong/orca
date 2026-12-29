@@ -168,9 +168,7 @@ export function registerQuickAskHandlers(store: Store, runtime: OrcaRuntimeServi
     const quickAsk = store.getSettings().quickAsk
     const savedBotId = quickAsk?.lastBotId ?? null
     const selectedBotId =
-      savedBotId && bots.some((bot) => bot.id === savedBotId)
-        ? savedBotId
-        : (bots[0]?.id ?? null)
+      savedBotId && bots.some((bot) => bot.id === savedBotId) ? savedBotId : (bots[0]?.id ?? null)
     const deliveryMode: QuickAskDeliveryMode =
       quickAsk?.deliveryMode === 'new-chat' ? 'new-chat' : 'home'
     const { shortcut } = resolveShortcutConfig(store)
@@ -210,7 +208,11 @@ export function registerQuickAskHandlers(store: Store, runtime: OrcaRuntimeServi
   })
 
   ipcMain.handle('quickAsk:resize', (event, height: number): void => {
-    if (senderIs(event.sender, 'quick-ask') && typeof height === 'number' && Number.isFinite(height)) {
+    if (
+      senderIs(event.sender, 'quick-ask') &&
+      typeof height === 'number' &&
+      Number.isFinite(height)
+    ) {
       resizeQuickAskWindow(height)
     }
   })
@@ -259,61 +261,58 @@ export function registerQuickAskHandlers(store: Store, runtime: OrcaRuntimeServi
     }
   })
 
-  ipcMain.handle(
-    'quickAsk:send',
-    (event, request: QuickAskSendRequest): QuickAskSendResult => {
-      if (!senderIs(event.sender, 'quick-ask')) {
-        return { ok: false, error: 'Unauthorized sender' }
-      }
-      const validation = prepareQuickAskDispatch(runtime, request)
-      if (!validation.ok) {
-        return validation
-      }
-      const { prepared } = validation
-      const current = store.getSettings().quickAsk ?? {}
-      store.updateSettings({
-        quickAsk: {
-          ...current,
-          lastBotId: prepared.bot.id,
-          deliveryMode: prepared.deliveryMode
-        }
-      })
-      const dispatchRecord: RecordedDispatch = {
-        botId: prepared.bot.id,
-        botName: prepared.bot.name,
-        sessionId: prepared.sessionId,
-        deliveryMode: prepared.deliveryMode,
-        sentAt: Date.now(),
-        promptPreview: (prepared.text || '[Image]').slice(0, 120),
-        deliveryState: 'pending'
-      }
-      lastDispatch = dispatchRecord
-
-      // Admit and wake the bot asynchronously so Quick Ask closes immediately without waiting for cold-start readiness.
-      void executeQuickAskDispatch(runtime, prepared)
-        .then((result) => {
-          if (result.ok) {
-            dispatchRecord.sessionId = result.sessionId
-            dispatchRecord.deliveryState = 'accepted'
-            return
-          }
-          dispatchRecord.deliveryState = 'failed'
-          dispatchRecord.deliveryError = result.error
-          notifyQuickAskDispatchFailure(prepared.bot.name, result.error)
-        })
-        .catch((error: unknown) => {
-          const message = error instanceof Error ? error.message : String(error)
-          dispatchRecord.deliveryState = 'failed'
-          dispatchRecord.deliveryError = message
-          notifyQuickAskDispatchFailure(prepared.bot.name, message)
-        })
-
-      return {
-        ok: true,
-        sessionId: prepared.sessionId,
-        botName: prepared.bot.name,
+  ipcMain.handle('quickAsk:send', (event, request: QuickAskSendRequest): QuickAskSendResult => {
+    if (!senderIs(event.sender, 'quick-ask')) {
+      return { ok: false, error: 'Unauthorized sender' }
+    }
+    const validation = prepareQuickAskDispatch(runtime, request)
+    if (!validation.ok) {
+      return validation
+    }
+    const { prepared } = validation
+    const current = store.getSettings().quickAsk ?? {}
+    store.updateSettings({
+      quickAsk: {
+        ...current,
+        lastBotId: prepared.bot.id,
         deliveryMode: prepared.deliveryMode
       }
+    })
+    const dispatchRecord: RecordedDispatch = {
+      botId: prepared.bot.id,
+      botName: prepared.bot.name,
+      sessionId: prepared.sessionId,
+      deliveryMode: prepared.deliveryMode,
+      sentAt: Date.now(),
+      promptPreview: (prepared.text || '[Image]').slice(0, 120),
+      deliveryState: 'pending'
     }
-  )
+    lastDispatch = dispatchRecord
+
+    // Admit and wake the bot asynchronously so Quick Ask closes immediately without waiting for cold-start readiness.
+    void executeQuickAskDispatch(runtime, prepared)
+      .then((result) => {
+        if (result.ok) {
+          dispatchRecord.sessionId = result.sessionId
+          dispatchRecord.deliveryState = 'accepted'
+          return
+        }
+        dispatchRecord.deliveryState = 'failed'
+        dispatchRecord.deliveryError = result.error
+        notifyQuickAskDispatchFailure(prepared.bot.name, result.error)
+      })
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error)
+        dispatchRecord.deliveryState = 'failed'
+        dispatchRecord.deliveryError = message
+        notifyQuickAskDispatchFailure(prepared.bot.name, message)
+      })
+
+    return {
+      ok: true,
+      sessionId: prepared.sessionId,
+      botName: prepared.bot.name,
+      deliveryMode: prepared.deliveryMode
+    }
+  })
 }
