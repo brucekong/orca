@@ -30,6 +30,7 @@ export function createWebUiNativeWindowApi() {
     markPlainTextContextMenuTarget: () => {},
     setTerminalInputFocused: () => {},
     setFloatingFocus: () => {},
+    setAgentShortcutContext: () => {},
     setShortcutRecorderFocused: () => {},
     setSandboxedFrameFocused: () => {},
     onRichMarkdownContextCommand: () => noopUnsubscribe,
@@ -42,6 +43,8 @@ export function createWebUiNativeWindowApi() {
     // Explicit undefined keeps the web fallback proxy from spoofing a hidden native BrowserWindow (isWindowShown -> false).
     isWindowShown: undefined,
     onWindowShownChanged: undefined,
+    isAccessibilitySupportEnabled: undefined,
+    onAccessibilitySupportChanged: undefined,
     requestClose: () => {},
     popupMenu: () => {},
     openSettings: () => {},

@@ -1,4 +1,5 @@
 import { useMemo, type RefObject } from 'react'
+import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
 import { BotNpmLauncherControl } from '@/components/bots/npm-launcher/BotNpmLauncherControl'
 import { BotNpmLauncherStatusBar } from '@/components/bots/npm-launcher/BotNpmLauncherStatusBar'
 import { NativeChatBotLauncherContext } from '@/components/bots/npm-launcher/bot-npm-launcher-context'
@@ -24,6 +25,7 @@ export function NativeChatStructuredDockFooter({
   setupFailedInCard,
   composerStopControls,
   steerHead,
+  editNewestQueued,
   transport,
   notices,
   messages,
@@ -39,6 +41,7 @@ export function NativeChatStructuredDockFooter({
   setupFailedInCard: boolean
   composerStopControls: Partial<ComposerProps>
   steerHead: ComposerProps['steerHead']
+  editNewestQueued: ComposerProps['editNewestQueued']
   transport: ComposerProps['structuredTransport']
   notices: ComposerProps['notices']
   messages: NonNullable<ComposerProps['recallSource']>['messages']
@@ -49,7 +52,16 @@ export function NativeChatStructuredDockFooter({
   return (
     <>
       <NativeChatDockStandaloneJoinedCardSlot />
-      {composerShown && <NativeChatInstallSlot install={install} inCard={setupFailedInCard} />}
+      {composerShown && (
+        <RecoverableRenderErrorBoundary
+          boundaryId="native-chat.install-slot"
+          surface="terminal-workbench"
+          compact
+          resetKey={pane.sessionId}
+        >
+          <NativeChatInstallSlot install={install} inCard={setupFailedInCard} />
+        </RecoverableRenderErrorBoundary>
+      )}
       {composerShown ? <BotNpmLauncherStatusBar bot={bot} /> : null}
       {composerShown ? (
         <NativeChatBotLauncherContext.Provider value={launcherControl}>
@@ -63,6 +75,7 @@ export function NativeChatStructuredDockFooter({
             {...composerStopControls}
             unavailableHint={install.unavailableHint}
             steerHead={limitHeld ? undefined : steerHead}
+            editNewestQueued={editNewestQueued}
             structuredTransport={transport}
             notices={notices}
             recallSource={{ messages, withoutImageMarkers: true }}

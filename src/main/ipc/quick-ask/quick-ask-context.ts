@@ -196,7 +196,7 @@ export async function readQuickAskNeedsYouSummary(
   runtime: OrcaRuntimeService
 ): Promise<QuickAskNeedsYouSummary | null> {
   try {
-    const result = await runtime.botItems.needsYouCounts(Date.now())
+    const result = await runtime.parts.bots.botItems.needsYouCounts(Date.now())
     if (!result) {
       return null
     }

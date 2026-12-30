@@ -44,6 +44,7 @@ import {
 } from '../../native-chat/links/actions/use-native-chat-file-link-click'
 import { useRecheckNativeChatFileLinksWhenSettled } from '../../native-chat/links/actions/use-native-chat-file-link-existence'
 import { NativeChatLinkProviders } from '../../native-chat/links/actions/NativeChatLinkProviders'
+import { useNativeChatMcpAppShown } from '../../native-chat/mcp-apps/native-chat-mcp-app-visibility'
 import { NativeChatBotAnswerContext } from '../../native-chat/messages/rows/native-chat-bot-answer-context'
 import { NativeChatReplyBotContext } from '../../native-chat/composer/reply/native-chat-reply-context'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
@@ -238,6 +239,7 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
     () => (expanded ? new Set([turn.operationId]) : new Set<string>()),
     [expanded, turn.operationId]
   )
+  const showsMcpApp = useNativeChatMcpAppShown()
   const slots = useMemo(
     () =>
       buildNativeChatTranscriptSlots({
@@ -255,7 +257,8 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
         isWorking: scope.working,
         lifecycleWorking: scope.working,
         subagentHeads,
-        botAnswers: true
+        botAnswers: true,
+        showsMcpApp
       }),
     [
       scopeMessages,
@@ -266,7 +269,8 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
       status,
       expandedKeys,
       scope.working,
-      subagentHeads
+      subagentHeads,
+      showsMcpApp
     ]
   )
   const projectRows = useMemo(() => createBotGroupTurnSlots(), [])

@@ -2,7 +2,10 @@ import {
   localAccountRuntimeTargetKey,
   type LocalAccountRuntimeTarget
 } from '../../../shared/agent-accounts/local-account-runtime'
-import { antigravityAccountUnconfirmedUsage } from '../../../shared/agent-usage/rate-limits/antigravity-unconfirmed-usage'
+import {
+  antigravityAccountUnconfirmedUsage,
+  UNATTRIBUTED_ACCOUNTS_UNREADABLE_SUFFIX
+} from '../../../shared/agent-usage/rate-limits/antigravity-unconfirmed-usage'
 import type {
   AntigravityAccountUsage,
   ProviderRateLimits,
@@ -14,10 +17,12 @@ import type {
 } from '../providers/antigravity/antigravity-account-usage'
 import type { BeforeAntigravityUsageResult } from '../providers/antigravity/antigravity-usage-credential-gate'
 import type { AntigravityUsageProxySettings } from '../providers/antigravity/antigravity-usage-proxy-env'
+import { AntigravityAccountsUnreadableError } from '../../antigravity/accounts/native-account-usage-reading'
 import { withStrictMacOSProbeRunner } from '../../antigravity/credentials/native-macos-credentials'
 import { antigravityCredentialSlotOf } from '../../antigravity/credentials/native-credential-slot'
 import { runProcessSpecOnPosixWorkerStrict } from '../../git/command-runner/process-capture/strict-posix-worker-run'
 import { hostShellEnvironment } from '../../runtime/agent-session/environment/structured-agent-shell-environment'
+import { track } from '../../telemetry/client'
 
 export type AntigravityUsageRefreshOrigin = 'default' | 'usage-menu'
 export type AntigravityQueuedFetch = AntigravityFetchOptions & { force: boolean }
@@ -71,6 +76,7 @@ export function runWithAntigravityOriginProbeMode<T>(
     : operation()
 }
 
+export { AntigravityAccountsUnreadableError as Unreadable }
 export type AntigravityAccountRead = {
   targetKey: string
   target: RateLimitRuntimeTarget
@@ -142,11 +148,35 @@ export async function finishAccountRead(
     : null
 }
 
-const ANTIGRAVITY_VAULT_DECRYPTION_ERROR =
-  'Antigravity account snapshots could not be read (failed stage: decryption)'
+const trackedUnreadableRuntimes = new Set<'host' | 'wsl'>()
 
-export function isAntigravityVaultDecryptionError(error: unknown): boolean {
-  return error instanceof Error && error.message.includes(ANTIGRAVITY_VAULT_DECRYPTION_ERROR)
+export function unattributedAntigravityReading(
+  limits: ProviderRateLimits,
+  target: RateLimitRuntimeTarget,
+  unreadable: AntigravityAccountsUnreadableError
+): ProviderRateLimits {
+  const { runtime } = target
+  if (!trackedUnreadableRuntimes.has(runtime)) {
+    trackedUnreadableRuntimes.add(runtime)
+    const outcome = limits.status === 'ok' ? 'ok' : (limits.usageMetadata?.failureKind ?? 'unknown')
+    track('antigravity_unreadable_usage_result', { runtime, outcome })
+  }
+  const key = limits.usageMetadata?.authProvenance ?? localAccountRuntimeTargetKey(target)
+  if (unreadable.savedAccounts.loaded) {
+    return antigravityAccountUnconfirmedUsage(key)
+  }
+  return {
+    ...limits,
+    usageMetadata: {
+      ...limits.usageMetadata,
+      authProvenance: `${key}${UNATTRIBUTED_ACCOUNTS_UNREADABLE_SUFFIX}`,
+      account: { id: null, email: null }
+    }
+  }
+}
+
+export function _resetAntigravityUnreadableUsageTelemetryForTests(): void {
+  trackedUnreadableRuntimes.clear()
 }
 
 export async function readAntigravitySnapshotDecision(
@@ -154,15 +184,14 @@ export async function readAntigravitySnapshotDecision(
   targetKey: string,
   readSnapshot: () => Promise<AntigravityRecorderSnapshot | undefined>
 ) {
-  let snapshot: AntigravityRecorderSnapshot | null = null
-  try {
-    snapshot = (await readSnapshot()) ?? null
-  } catch (error) {
-    if (isAntigravityVaultDecryptionError(error)) {
-      console.warn('[rate-limits] Antigravity vault decryption failed; falling back to CLI:', error)
-      return { snapshot: null, unconfirmed: null }
-    }
-    snapshot = null
+  const snapshot =
+    (await readSnapshot().catch((error: unknown) =>
+      error instanceof AntigravityAccountsUnreadableError && !error.savedAccounts.loaded
+        ? error
+        : null
+    )) ?? null
+  if (snapshot instanceof AntigravityAccountsUnreadableError) {
+    return { snapshot: null, unconfirmed: null, unreadable: snapshot }
   }
   const ok =
     snapshot !== null &&
@@ -171,7 +200,8 @@ export async function readAntigravitySnapshotDecision(
       (target.runtime === 'wsl' && snapshot.readDirect !== undefined))
   return {
     snapshot,
-    unconfirmed: ok ? null : antigravityAccountUnconfirmedUsage(targetKey)
+    unconfirmed: ok ? null : antigravityAccountUnconfirmedUsage(targetKey),
+    unreadable: null
   }
 }
 

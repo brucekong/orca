@@ -31,6 +31,8 @@ import { useBotGroupMessageRange } from './use-bot-group-message-range'
 import { BotGroupTurn } from './BotGroupTurn'
 import { botGroupRowHolds, type BotGroupRoomRow } from '#shared/bots/groups/bot-group-room-order'
 import { BotGroupQuotedQuestion } from './BotGroupQuotedQuestion'
+import type { Bot } from '#shared/bot-types'
+import { resolveRemoteMemberInCatalog } from '#shared/bots/groups/bot-group-roster'
 import { BotGroupRemoteAsk } from './BotGroupRemoteAsk'
 import { BotGroupUnaskedLine } from './BotGroupUnaskedLine'
 import {
@@ -51,6 +53,7 @@ const rowKey = ({ id, sequence }: TimelineMessage) => `${id}@${sequence}`
 
 export function BotGroupMessageList({
   messages,
+  members,
   hostId,
   groupId,
   threadId,
@@ -76,6 +79,7 @@ export function BotGroupMessageList({
   unaskedOwnerIds
 }: {
   messages: readonly TimelineMessage[]
+  members: readonly Bot[]
   hostId: BotGroup['hostId']
   groupId: string
   threadId: string | undefined
@@ -410,7 +414,11 @@ export function BotGroupMessageList({
                   />
                 ))}
                 {message.remoteAsks?.map((ask) => (
-                  <BotGroupRemoteAsk key={ask.requestId} ask={ask}>
+                  <BotGroupRemoteAsk
+                    key={ask.requestId}
+                    ask={ask}
+                    bot={resolveRemoteMemberInCatalog({ hostId }, ask, members)}
+                  >
                     {message.question && roomLinks.openQuestion ? (
                       <BotGroupQuotedQuestion
                         question={message.question}

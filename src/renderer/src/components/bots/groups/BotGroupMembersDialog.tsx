@@ -1,3 +1,4 @@
+import { preventOutsideDismissWhenDirty } from '@/lib/overlay-interaction/outside-dismiss-guard'
 import { missingText } from './bot-group-pick-copy'
 import { botErrorText } from '../core/bot-presentation'
 import { translate } from '@/i18n/i18n'
@@ -122,6 +123,7 @@ export function BotGroupMembersDialog({
   // Editing saves only a real change: a new name, or other members or order.
   const unchanged =
     group !== undefined && botGroupUnchanged({ name: group.name, botIds: savedKeys }, name, order)
+  const hasUnsavedDraft = group ? !unchanged : name.trim() !== '' || order.length > 0
   const shownBots = filterByName(allBots, query, (bot) => bot.name)
   // Keep the controls from moving mid-click after the user has interacted with search.
   const showFilter = allBots.length > FILTER_FROM || query !== '' || (!group && filterUsed)
@@ -239,7 +241,7 @@ export function BotGroupMembersDialog({
       onClose()
     }
   }
-  useImperativeHandle(dismissRef, () => dismiss)
+  useImperativeHandle(dismissRef, () => ({ dismiss, hasUnsavedDraft }))
   const body = (
     <>
       <DialogHeader className={group ? undefined : 'shrink-0 text-left'}>
@@ -399,7 +401,12 @@ export function BotGroupMembersDialog({
   }
   return (
     <Dialog open onOpenChange={(open) => !open && dismiss()}>
-      <DialogContent {...groupDialogLayout(Boolean(group))}>{body}</DialogContent>
+      <DialogContent
+        {...groupDialogLayout(Boolean(group))}
+        onInteractOutside={preventOutsideDismissWhenDirty(() => hasUnsavedDraft)}
+      >
+        {body}
+      </DialogContent>
     </Dialog>
   )
 }
