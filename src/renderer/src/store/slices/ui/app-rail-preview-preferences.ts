@@ -56,6 +56,23 @@ export function appRailRefreshVersion(get: () => AppState): number {
   return railRefreshVersions.get(get) ?? 0
 }
 
+function mergeSettingKey<K extends keyof GlobalSettings>(
+  settings: GlobalSettings,
+  saved: GlobalSettings,
+  before: GlobalSettings,
+  key: K
+): void {
+  if (before[key] !== settings[key]) {
+    return
+  }
+  const value = saved[key]
+  if (value !== undefined) {
+    settings[key] = value
+  } else {
+    delete settings[key]
+  }
+}
+
 export function mergeAppRailSettings(
   current: GlobalSettings,
   saved: GlobalSettings,
@@ -66,6 +83,7 @@ export function mergeAppRailSettings(
     'experimentalAppRail',
     'experimentalActivityCenter',
     'appRailAutoHide',
+    'appRailDestinationOrder',
     'showTasksButton',
     'showAutomationsButton',
     'showArtifactsButton',
@@ -76,15 +94,7 @@ export function mergeAppRailSettings(
     'showForgeButton',
     'showFxButton'
   ] as const) {
-    if (before[key] !== settings[key]) {
-      continue
-    }
-    const value = saved[key]
-    if (value !== undefined) {
-      settings[key] = value
-    } else {
-      delete settings[key]
-    }
+    mergeSettingKey(settings, saved, before, key)
   }
   return settings
 }

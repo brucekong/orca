@@ -463,6 +463,8 @@ export type GlobalSettings = GlobalSettingsBase & {
   experimentalAppRail?: boolean
   /** App rail slides off-screen and peeks back on left-edge hover or keyboard focus, like the macOS Dock's auto-hide. */
   appRailAutoHide?: boolean
+  /** Custom vertical order of destination icons in the app rail. */
+  appRailDestinationOrder?: string[]
   /** Experimental: Activity Center inbox on the app rail for agents and bots needing attention; requires experimentalAppRail. */
   experimentalActivityCenter?: boolean
   /** Set after the one-time legacy Agents tab introduction has been acknowledged. */

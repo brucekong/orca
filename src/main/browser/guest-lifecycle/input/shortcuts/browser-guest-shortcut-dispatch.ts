@@ -104,15 +104,24 @@ function forwardsDictation({ ctx, input, action }: GuestKeyPress): boolean {
   )
 }
 
-/** Only a local renderer can show the plugins view. */
-function opensPluginsView({ ctx, input, keybindings }: GuestKeyPress): boolean {
+const RAIL_VIEW_SHORTCUT_ACTIONS = [
+  'view.plugins',
+  'view.workspaces',
+  'view.forge',
+  'view.fx'
+] as const
+
+/** Only a local renderer can show the rail views (plugins, forge, fx). */
+function opensRailView({ ctx, input, keybindings }: GuestKeyPress): boolean {
   if (
     mayBeAltGraph(input) ||
     !usesPrimaryModifier(input) ||
     textInputOwnsComposition(input) ||
-    !keybindingMatchesAction('view.plugins', input, process.platform, keybindings, {
-      context: 'app'
-    })
+    !RAIL_VIEW_SHORTCUT_ACTIONS.some((actionId) =>
+      keybindingMatchesAction(actionId, input, process.platform, keybindings, {
+        context: 'app'
+      })
+    )
   ) {
     return false
   }
@@ -217,11 +226,11 @@ export function forwardGuestShortcutInput(
 
   const replaysSidebar = replaysRightSidebar(press)
   const dictates = forwardsDictation(press)
-  const opensPlugins = opensPluginsView(press)
+  const opensRail = opensRailView(press)
   // Why: replay into the renderer's own shortcut owners so a page answers these chords exactly as the rest of Orca does.
   const replaysInRenderer = () =>
     replaysSidebar ||
-    opensPlugins ||
+    opensRail ||
     (!page &&
       !mayBeAltGraph(input) &&
       matchesGuestRightSidebarPanelShortcut(input, process.platform, keybindings)) ||

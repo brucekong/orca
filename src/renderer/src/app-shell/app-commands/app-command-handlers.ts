@@ -19,14 +19,18 @@ import {
 } from '@/components/sidebar/workspace-card/identity/child-workspaces-toggle-target'
 import { requestTerminalTabRename } from '@/lib/workspace/tabs/terminal-tab-rename-request'
 import { useAppStore } from '@/store/index'
+import { activateRailDestination } from '@/components/app-rail/app-rail-destinations'
 import {
   leaveRailPageForWorkspaces,
+  navigateFromRail,
+  returnToTerminalView,
   showWorkspaceListThen
 } from '@/components/app-rail/app-rail-navigation'
 import { isWorkspaceBoardAvailable } from '../../../../shared/settings/workspace-board-availability'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import type { usePluginCommands } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { openPluginsFromShortcut } from '@/components/app-rail/open-plugins-shortcut'
 import { toggleAgentMonitorOverlay } from '@/components/agent-monitor/agent-monitor-overlay-state'
 import { resolveActiveTabRenameTarget } from '@/lib/app-commands/active-tab-rename-target'
@@ -267,6 +271,25 @@ export function createAppCommandHandlers(
       createPluginsSettingsShortcutHandler(input?.target, () =>
         claim('view.plugins', openPluginsFromShortcut)
       )
+    ],
+    [
+      'view.workspaces',
+      () =>
+        claim('view.workspaces', () =>
+          navigateFromRail(() => {
+            returnToTerminalView(useAppStore)
+            useAppStore.getState().setSidebarBody('workspaces')
+          })
+        )
+    ],
+    [
+      'view.forge',
+      () =>
+        isWebClientLocation() ? false : claim('view.forge', () => activateRailDestination('forge'))
+    ],
+    [
+      'view.fx',
+      () => (isWebClientLocation() ? false : claim('view.fx', () => activateRailDestination('fx')))
     ],
     [
       'sidebar.right.toggle',

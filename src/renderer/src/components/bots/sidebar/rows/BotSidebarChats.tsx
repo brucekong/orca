@@ -382,7 +382,19 @@ function BotSidebarChat({
         >
           <BotChatStatusSlot chat={chat} />
           <BotRowText
-            value={waiting && !running ? null : beside}
+            value={
+              waiting && !running ? null : running && beside ? (
+                <span className="inline-flex min-w-0 items-center gap-1 font-medium text-agent-working-text">
+                  <span
+                    className="size-1.5 shrink-0 rounded-full bg-agent-working-text"
+                    aria-hidden
+                  />
+                  <span className="min-w-0 truncate py-0.5">{beside}</span>
+                </span>
+              ) : (
+                beside
+              )
+            }
             badge={waiting ? <BotNeedsYouBadge count={waiting} /> : null}
             fold={foldable ? { open, name: title, onToggle: () => toggle(open) } : null}
             menu={

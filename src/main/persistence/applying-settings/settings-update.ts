@@ -112,6 +112,15 @@ export function updateSettings(
   if ('appRailAutoHide' in updates) {
     sanitizedUpdates.appRailAutoHide = updates.appRailAutoHide === true
   }
+  if ('appRailDestinationOrder' in updates && Array.isArray(updates.appRailDestinationOrder)) {
+    const order: string[] = []
+    for (const entry of updates.appRailDestinationOrder) {
+      if (typeof entry === 'string' && entry.length > 0 && !order.includes(entry)) {
+        order.push(entry)
+      }
+    }
+    sanitizedUpdates.appRailDestinationOrder = order
+  }
   if ('experimentalActivityCenter' in updates) {
     const railEnabled =
       'experimentalAppRail' in sanitizedUpdates

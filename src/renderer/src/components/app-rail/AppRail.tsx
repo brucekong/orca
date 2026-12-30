@@ -15,7 +15,7 @@ import {
   isRailEmbeddedBrowserSiteId
 } from '@/components/rail-embedded-browser/rail-embedded-browser-sites'
 import { useAppStore } from '@/store/index'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { useHelpMenuController } from '@/components/sidebar/chrome/help-menu-controller'
 import { useSetupGuideProgressSnapshot } from '@/components/setup-guide/setup-guide-progress-snapshot'
@@ -49,14 +49,16 @@ import { partitionAppRail } from './app-rail-overflow'
 import { railItemOwningFocus } from './app-rail-focus-ownership'
 import { useWorkspaceListRegionPresent } from './workspace-list-region-presence'
 import {
-  APP_RAIL_DESTINATION_IDS,
   activateRailDestination,
+  resolveOrderedRailDestinations,
   selectCurrentRailDestination,
   selectShownRailDestinationsKey,
   setRailDestinationShown,
   shownRailDestinationsFromKey,
   type AppRailDestinationId
 } from './app-rail-destinations'
+import { useAppRailReorder } from './use-app-rail-reorder'
+import { cn } from '@/lib/class-names'
 import { getTitlebarSidebarToggle } from '@/app-shell/chrome/titlebar-sidebar-toggle-ref'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 
@@ -79,6 +81,12 @@ export function AppRail({
   )
   const workspaceBoardAvailable = useAppStoreKey('settings', isWorkspaceBoardAvailable)
   const autoHide = useAppStore(selectAppRailAutoHide)
+  const savedDestinationOrder = useAppStoreFields(
+    ['appRailPreview', 'settings'],
+    (state) =>
+      state.appRailPreview?.preferences.appRailDestinationOrder ??
+      state.settings?.appRailDestinationOrder
+  )
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
   const currentDestination = useAppStore(selectCurrentRailDestination)
   const listRegionPresent = useWorkspaceListRegionPresent()
@@ -148,6 +156,13 @@ export function AppRail({
   const railDestinations = shownDestinations.slice(0, partition.shownDestinations)
   const foldedDestinations = shownDestinations.slice(partition.shownDestinations)
   const destinationActive = (id: AppRailDestinationId): boolean => id === currentDestination
+  const {
+    dragState,
+    listContainerRef,
+    setDestinationButtonRef,
+    handleDestinationPointerDown,
+    consumeSuppressedClick
+  } = useAppRailReorder(railDestinations, savedDestinationOrder)
 
   const renderedItems: AppRailItemId[] = [
     'workspaces',
@@ -305,20 +320,23 @@ export function AppRail({
     }
   }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
-  const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
-    (id) =>
-      (id !== 'plugins' || !isWebClientLocation()) &&
-      (id !== 'speakout' || !isWebClientLocation()) &&
-      (id !== 'forge' || !isWebClientLocation()) &&
-      (id !== 'fx' || !isWebClientLocation()) &&
-      (id !== 'skills' || skillsPageAvailable)
-  ).map((id) => ({
-    id,
-    label: destinationLabel(id),
-    icon: destinationIcon(id, 14, undefined, 'size-3.5'),
-    shown: shownDestinationSet.has(id),
-    onToggle: () => setRailDestinationShown(id, !shownDestinationSet.has(id))
-  }))
+  const orderedDestinations = resolveOrderedRailDestinations(savedDestinationOrder)
+  const customizeRows: AppRailCustomizeRow[] = orderedDestinations
+    .filter(
+      (id) =>
+        (id !== 'plugins' || !isWebClientLocation()) &&
+        (id !== 'speakout' || !isWebClientLocation()) &&
+        (id !== 'forge' || !isWebClientLocation()) &&
+        (id !== 'fx' || !isWebClientLocation()) &&
+        (id !== 'skills' || skillsPageAvailable)
+    )
+    .map((id) => ({
+      id,
+      label: destinationLabel(id),
+      icon: destinationIcon(id, 14, undefined, 'size-3.5'),
+      shown: shownDestinationSet.has(id),
+      onToggle: () => setRailDestinationShown(id, !shownDestinationSet.has(id))
+    }))
   // The Dock's "Turn Hiding On": a rail setting, so it sits below the page rows in the same menu.
   customizeRows.push({
     id: 'autoHide',
@@ -421,18 +439,49 @@ export function AppRail({
               onClick={() => navigateFromRail(() => activateListRailItem(useAppStore, 'activity'))}
             />
           ) : null}
-          {railDestinations.map((id) => (
-            <RailItem key={id} tooltip={destinationTooltip(id)}>
-              <AppRailButton
-                itemId={id}
-                icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
-                label={destinationLabel(id)}
-                active={destinationActive(id)}
-                tabStop={tabStopItem === id}
-                onClick={() => activateRailDestination(id)}
+          <div
+            ref={listContainerRef}
+            className={cn(
+              'relative flex flex-col items-center gap-3.5',
+              dragState && 'cursor-grabbing'
+            )}
+          >
+            {railDestinations.map((id, index) => {
+              const isDragging = dragState?.draggedId === id
+              return (
+                <RailItem
+                  key={id}
+                  tooltip={destinationTooltip(id)}
+                  tooltipOpen={dragState ? false : undefined}
+                >
+                  <AppRailButton
+                    ref={(node) => setDestinationButtonRef(id, node)}
+                    itemId={id}
+                    icon={destinationIcon(id, APP_RAIL_ICON_SIZE, APP_RAIL_ICON_STROKE_WIDTH)}
+                    label={destinationLabel(id)}
+                    active={destinationActive(id)}
+                    tabStop={tabStopItem === id}
+                    className={isDragging ? 'scale-95 cursor-grabbing opacity-45' : undefined}
+                    onPointerDown={(event) => handleDestinationPointerDown(event, id, index)}
+                    onClick={() => {
+                      if (consumeSuppressedClick(id)) {
+                        return
+                      }
+                      activateRailDestination(id)
+                    }}
+                  />
+                </RailItem>
+              )
+            })}
+            {dragState && dragState.indicatorTop !== null ? (
+              <span
+                aria-hidden="true"
+                data-app-rail-drop-indicator=""
+                style={{ top: `${dragState.indicatorTop}px` }}
+                className="pointer-events-none absolute left-1/2 z-10 h-[2px] w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-[0_0_6px_color-mix(in_oklab,var(--primary)_60%,transparent)] transition-[top] duration-75"
               />
-            </RailItem>
-          ))}
+            ) : null}
+          </div>
           {partition.more ? (
             <AppRailMoreMenu
               tabStop={tabStopItem === 'more'}

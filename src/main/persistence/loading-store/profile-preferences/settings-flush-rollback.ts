@@ -8,6 +8,7 @@ const trackedSwitches = [
   'experimentalAppRail',
   'experimentalActivityCenter',
   'appRailAutoHide',
+  'appRailDestinationOrder',
   'showTasksButton',
   'showAutomationsButton',
   'showMobileButton',

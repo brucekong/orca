@@ -189,6 +189,30 @@ export const KEYBINDING_DEFINITION_CORE_1: readonly KeybindingDefinition[] = [
     defaultBindings: { darwin: ['Mod+Alt+X'], linux: ['Mod+Shift+Y'], win32: ['Mod+Shift+Y'] }
   },
   {
+    id: 'view.workspaces',
+    title: 'Open Workspaces',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'workspaces', 'terminal', 'rail'],
+    defaultBindings: { darwin: ['Mod+Alt+Shift+W'], linux: [], win32: [] }
+  },
+  {
+    id: 'view.forge',
+    title: 'Open Forge',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'forge', 'rail', 'browser'],
+    defaultBindings: { darwin: ['Mod+Alt+Shift+F'], linux: [], win32: [] }
+  },
+  {
+    id: 'view.fx',
+    title: 'Open FX',
+    group: 'Global',
+    scope: 'global',
+    searchKeywords: ['shortcut', 'fx', 'rail', 'browser'],
+    defaultBindings: { darwin: ['Mod+Alt+Shift+X'], linux: [], win32: [] }
+  },
+  {
     id: 'sidebar.left.toggle',
     title: 'Toggle Sidebar',
     group: 'Global',

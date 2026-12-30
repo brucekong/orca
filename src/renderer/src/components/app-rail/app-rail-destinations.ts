@@ -59,6 +59,32 @@ export function setRailDestinationShown(id: AppRailDestinationId, shown: boolean
   appStoreActions.updateAppRailPreferences({ [DESTINATION_SETTING[id]]: shown })
 }
 
+export function resolveOrderedRailDestinations(
+  savedOrder?: readonly string[] | null
+): AppRailDestinationId[] {
+  if (!savedOrder || savedOrder.length === 0) {
+    return [...APP_RAIL_DESTINATION_IDS]
+  }
+  const result: AppRailDestinationId[] = []
+  const seen = new Set<AppRailDestinationId>()
+  for (const raw of savedOrder) {
+    if (isRailDestinationId(raw) && !seen.has(raw)) {
+      seen.add(raw)
+      result.push(raw)
+    }
+  }
+  for (const id of APP_RAIL_DESTINATION_IDS) {
+    if (!seen.has(id)) {
+      result.push(id)
+    }
+  }
+  return result
+}
+
+export function setRailDestinationOrder(order: readonly AppRailDestinationId[]): void {
+  appStoreActions.updateAppRailPreferences({ appRailDestinationOrder: [...order] })
+}
+
 const DESTINATION_OPEN: Record<AppRailDestinationId, (state: AppState) => void> = {
   tasks: (state) => state.openTaskPage(),
   automations: (state) => state.openAutomationsPage(),
@@ -91,12 +117,26 @@ export function isRailDestinationShown(
 export function selectShownRailDestinationsKey(
   s: Pick<AppState, 'settings'> & Partial<Pick<AppState, 'appRailPreview'>>
 ): string {
-  return APP_RAIL_DESTINATION_IDS.filter((id) => isRailDestinationShown(s, id)).join(',')
+  const order =
+    s.appRailPreview?.preferences.appRailDestinationOrder ?? s.settings?.appRailDestinationOrder
+  return resolveOrderedRailDestinations(order)
+    .filter((id) => isRailDestinationShown(s, id))
+    .join(',')
 }
 
 export function shownRailDestinationsFromKey(key: string): AppRailDestinationId[] {
-  const shown = key.split(',')
-  return APP_RAIL_DESTINATION_IDS.filter((id) => shown.includes(id))
+  if (!key) {
+    return []
+  }
+  const result: AppRailDestinationId[] = []
+  const seen = new Set<AppRailDestinationId>()
+  for (const raw of key.split(',')) {
+    if (isRailDestinationId(raw) && !seen.has(raw)) {
+      seen.add(raw)
+      result.push(raw)
+    }
+  }
+  return result
 }
 
 export const selectCurrentRailDestination = (s: AppState): AppRailDestinationId | null =>

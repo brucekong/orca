@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, ExternalLink, RotateCw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, RotateCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { selectAppRailVisible } from '@/components/app-rail/app-rail-layout'
 import { RailPage } from '@/components/rail-page/RailPage'
-import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
+import { RAIL_PAGE_HIDE_NARROW, RailPageBand } from '@/components/rail-page/RailPageHeader'
 import { useBrowserPageWebviewPartition } from '@/components/browser-pane/host-guest/lifecycle/use-browser-page-webview-partition'
 import { isEditableKeyboardTarget } from '@/components/browser-pane/host-guest/input/browser-keyboard'
 import { useTranslate } from '@/i18n/use-translate'
@@ -16,6 +17,7 @@ import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyb
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { openSystemHttpLink } from '@/lib/browser/navigation/http-link-routing'
 import { appStoreActions } from '@/store/actions'
+import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { ORCA_BROWSER_PAGE_GUEST_WEB_PREFERENCES_ATTRIBUTE } from '../../../../shared/browser/guest-lifecycle/browser-guest-web-preferences'
 import { keybindingMatchesAction } from '../../../../shared/keybindings/matching'
@@ -47,6 +49,7 @@ function RailEmbeddedBrowserWebview({
 }): React.JSX.Element {
   const t = useTranslate()
   const keybindings = useAppStoreKey('keybindings')
+  const railVisible = useAppStore(selectAppRailVisible)
   const label = t(site.labelKey, site.defaultLabel)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const webviewRef = useRef<Electron.WebviewTag | null>(null)
@@ -319,16 +322,27 @@ function RailEmbeddedBrowserWebview({
 
   return (
     <RailPage>
-      <RailPageHeader
-        title={label}
-        meta={site.host}
-        close={{
-          label: t('railBrowser.close', 'Close {{name}}', { name: label }),
-          tooltip: t('railBrowser.close', 'Close {{name}}', { name: label }),
-          onClose: handleClose
-        }}
-        actions={
-          <div className="flex items-center gap-1">
+      <RailPageBand>
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          {!railVisible ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-toolbar"
+                  onClick={handleClose}
+                  aria-label={t('railBrowser.close', 'Close {{name}}', { name: label })}
+                  data-rail-page-close=""
+                >
+                  <X className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={6}>
+                {t('railBrowser.close', 'Close {{name}}', { name: label })}
+              </TooltipContent>
+            </Tooltip>
+          ) : null}
+          <div className="flex shrink-0 items-center gap-0.5">
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -376,24 +390,34 @@ function RailEmbeddedBrowserWebview({
                 {t('railBrowser.reload', 'Reload')}
               </TooltipContent>
             </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-toolbar"
-                  onClick={handleOpenExternal}
-                  aria-label={t('railBrowser.openExternal', 'Open in browser')}
-                >
-                  <ExternalLink className="size-3.5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="bottom" sideOffset={6}>
-                {t('railBrowser.openExternal', 'Open in browser')}
-              </TooltipContent>
-            </Tooltip>
           </div>
-        }
-      />
+          <h1 className="min-w-0 truncate text-[15px] font-semibold tracking-tight outline-none">
+            {label}
+          </h1>
+          <span
+            className={`min-w-0 truncate text-xs text-muted-foreground ${RAIL_PAGE_HIDE_NARROW}`}
+          >
+            {site.host}
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-toolbar"
+                onClick={handleOpenExternal}
+                aria-label={t('railBrowser.openExternal', 'Open in browser')}
+              >
+                <ExternalLink className="size-3.5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" sideOffset={6}>
+              {t('railBrowser.openExternal', 'Open in browser')}
+            </TooltipContent>
+          </Tooltip>
+        </div>
+      </RailPageBand>
       <div ref={containerRef} className="relative flex min-h-0 flex-1 flex-col bg-background">
         {attachedSrc ? (
           <webview

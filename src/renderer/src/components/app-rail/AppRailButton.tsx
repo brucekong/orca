@@ -85,13 +85,15 @@ export function AppRailButton({
 /** Tooltip to the right of a rail button; it also shows on keyboard focus. */
 export function RailItem({
   tooltip,
+  tooltipOpen,
   children
 }: {
   tooltip: React.ReactNode
+  tooltipOpen?: boolean
   children: React.ReactElement
 }): React.JSX.Element {
   return (
-    <Tooltip>
+    <Tooltip open={tooltipOpen}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
       <TooltipContent side="right" sideOffset={6}>
         <span className="flex items-center gap-1.5">{tooltip}</span>
