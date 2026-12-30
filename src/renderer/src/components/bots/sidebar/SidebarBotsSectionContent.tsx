@@ -89,8 +89,15 @@ export function SidebarBotsSectionContent({
     tabScoped && activeWorkspaceId ? physicalWorkspaceOf(activeWorkspaceId) : activeWorkspaceId
   const scoped = useBotWindowScopedLists(windowScoped, scopedClaims)
   // Bots and groups share one list and one order; the folded header shows bots only.
-  const { windowClaims, allBots, bots, groups, savedEntries: allSavedEntries, allEntries, order } =
-    scoped
+  const {
+    windowClaims,
+    allBots,
+    bots,
+    groups,
+    savedEntries: allSavedEntries,
+    allEntries,
+    order
+  } = scoped
   const { primaryBotId, primaryHostId, offlineStripDown } = scoped
   const activeGroupId = activeRoomId ? findBotGroupRoom(groups, activeRoomId)?.group.id : null
   const deleteGroup = useBotGroupDelete()
